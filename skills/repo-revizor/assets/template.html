@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-yDDrCBt9ZU/SF7ACH3JOGNthO3jLNEt66vn0cRZvkH0='; base-uri 'none'; form-action 'none'">
+<title>Repo Revizor</title>
+<style>
+:root{--bg:#e5e5ea;--card:#f2f2f7;--panel:#d1d1d6;--line:#b8b8bf;--edge:#85858b;--ink:#3a3a3c;--head:#1c1c1e;--soft:#58585c;--good-bg:#cfe7d3;--issues-bg:#efddc1;--bad-bg:#eed1d0;--unverified-bg:#d1d1d6;--good:#246536;--issues:#795101;--bad:#9f313a;--unverified:#58585c;--accent:#0353ad;--icon:#2868be;--c1:#2d62ac;--c2:#c96029;--c3:#298e75;--c4:#a6812c;--c5:#c0558d;--c0:#7f8389;--key:#f2f2f7;color-scheme:light}
+:root[data-theme=dark]{--bg:#18222c;--card:#18222c;--panel:#0f161d;--edge:#304152;--key:#0f161d;--ink:#a9b3bd;--head:#bfcad5;--soft:#82909e;--line:#304152;--accent:#6fa0ee;--icon:#6fa0ee;--c1:#4a8fe0;--c2:#d9703a;--c3:#1fa58a;--c4:#b88a1c;--c5:#d0608f;--c0:#6d7b89;
+--good:#4fb48a;--issues:#cb9a50;--bad:#d9807a;--unverified:#93a0ad;--good-bg:#14352f;--issues-bg:#352c1f;--bad-bg:#3b252b;--unverified-bg:#283542;color-scheme:dark}
+:root :is(h1,h2,h4,dd,.tile b){color:var(--head)}
+:root .tile{box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 38%,transparent)}
+:root .tile:not(:disabled):hover{box-shadow:inset 0 0 0 2px currentColor}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:clamp(15px,.25vw + 13px,18px)/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans",sans-serif;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr);overflow:hidden}
+main{position:relative;min-height:0}
+.slide{position:absolute;inset:0;overflow:auto;display:none;padding:clamp(20px,3vw,48px) clamp(16px,4vw,64px) 64px}
+.slide.on{display:flex}.slide:focus{outline:none}
+.inner{margin:0 auto;width:100%;max-width:1240px}
+h1,h2,h3,p,ul{margin:0}b{font-weight:600}small{font-size:.86em}
+h1,h2{line-height:1.08;letter-spacing:-.025em;text-wrap:balance;overflow-wrap:anywhere}
+h1{font-size:clamp(2rem,4.4vw,3.6rem);font-weight:700}
+h2{font-size:clamp(1.6rem,2.4vw,2.2rem);font-weight:700}
+h3{font-size:1.02em;font-weight:600}
+a{color:var(--accent);text-underline-offset:.2em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.group{color:var(--soft);margin-bottom:.5em}
+.lead{font-size:1.12em;line-height:1.5;max-width:56em;text-wrap:pretty}
+.head{display:flex;align-items:flex-start;justify-content:space-between;gap:1.2em;flex-wrap:wrap;margin-bottom:1em}
+.grade{display:inline-flex;align-items:center;gap:.45em;padding:.3em .8em;border-radius:6px;font-weight:600;white-space:nowrap}
+.good{color:var(--good);background:var(--good-bg)}.issues{color:var(--issues);background:var(--issues-bg)}
+.bad{color:var(--bad);background:var(--bad-bg)}.minor{color:var(--c1);background:color-mix(in srgb,var(--c1) 16%,var(--bg))}.unverified{color:var(--unverified);background:var(--unverified-bg)}
+.cover .lead{margin:1.1em 0 1.8em}
+.box{border:1px solid var(--line);border-radius:10px;padding:.85em 1.05em;min-width:0;background:var(--card)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18em),1fr));gap:.7em}.grid.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,26em),1fr));margin-top:1.4em}.panel .grid.two{margin-top:.8em;grid-template-columns:repeat(auto-fit,minmax(min(100%,18em),1fr))}
+.level{margin-top:1.4em}.level>h3,.level>.grade{margin-bottom:.6em}.level>h3{color:var(--soft)}.level>.grade{padding:.1em .7em;font-size:.9em}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.9em),1fr));gap:.7em;margin:0}.stats .box{padding:.65em .9em}.cover .stats{margin-top:1.6em;grid-template-columns:repeat(3,minmax(0,1fr))}.cover .stats.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.stats dd small{font-size:.68em;font-weight:500;color:var(--soft);white-space:nowrap}.stats dd{margin:0;font-size:1.3em;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}.stats.upkeep dd{font-size:1.1em}.stats dt{color:var(--soft);font-size:.86em;line-height:1.35}.stats dd.none{font-size:1em;padding:.2em 0;font-weight:500}
+.icon{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fact{position:relative;display:grid;grid-template-columns:auto 1fr;gap:0 .85em;align-items:center;align-content:center;transition:border-color .15s,background .15s,transform .15s}.fact .icon{width:25px;height:25px;grid-row:1/3;color:var(--icon)}
+.fact dd small{white-space:normal}.fact.open dd a{color:inherit;text-decoration:none}.fact.open dd a::after{content:"";position:absolute;inset:0;border-radius:10px}
+.fact.open:hover,.fact.open:focus-within{border-color:var(--accent);background:var(--panel);transform:translateY(-2px)}.fact.open:hover .icon-star{fill:currentColor}
+.fact dd a:focus-visible{outline:none}.fact dd a:focus-visible::after{outline:3px solid var(--accent);outline-offset:2px}
+.cover .inner{display:flex;flex-direction:column}.audited{margin-top:auto;padding-top:2em;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:.6em 2em;color:var(--soft);font-size:.88em}.audited p{margin:0;max-width:none;line-height:1.5}.audited>p{margin-left:auto}
+.testing{margin-top:1.4em;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr))}.numbers{margin-top:1.4em;display:flex;flex-wrap:wrap}.numbers .fact{flex:1 1 calc(25% - .7em)}.faults{max-width:60em;padding:2em;overflow:auto}.faults li{margin:.3em 0}.numbers .fact{column-gap:.75em}
+.plot{position:relative;margin-top:.7em}.plot h3{display:flex;flex-wrap:wrap;gap:.2em 1.3em;align-items:center}.plot h3 small{font-weight:500;color:var(--soft);display:inline-flex;align-items:center;gap:.45em}
+.plot svg{display:block;width:100%;margin-top:.5em}.plot svg text{fill:var(--soft);font-size:12px;font-variant-numeric:tabular-nums}.plot .rule{stroke:var(--line)}
+.plot .line{fill:none;stroke:var(--c);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.commits{--c:var(--c1)}.stars{--c:var(--c4)}.plot .mark{fill:var(--c2);stroke:var(--bg);stroke-width:2}.plot .band{fill:transparent}.plot .cross{stroke:var(--soft)}
+.key{width:1.3em;height:3px;border-radius:2px;background:var(--c)}
+.tip{position:absolute;z-index:2;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.5em .75em;font-size:.88em;line-height:1.45;width:max-content;max-width:17em}.tip b{display:block;color:var(--head)}.tip[hidden]{display:none}
+.dot{display:inline-block;width:.7em;height:.7em;border-radius:3px;background:var(--c)}.dot.mark{border-radius:50%;--c:var(--c2)}
+.langs{margin-top:.7em}.strip{display:flex;gap:2px;height:12px;margin:.7em 0 .6em}.strip i{background:var(--c);flex:var(--part) 0 3px;border-radius:2px}.strip i:first-child{border-radius:6px 2px 2px 6px}.strip i:last-child{border-radius:2px 6px 6px 2px}.strip i:only-child{border-radius:6px}
+.langs ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.2em 1.6em}.langs li{display:flex;align-items:center;gap:.5em}.langs li span{color:var(--soft)}
+.versus{background:var(--card);margin-top:1.4em;overflow-x:auto;border:1px solid var(--line);border-radius:10px}.versus table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;min-width:62em}
+.versus :is(th,td){padding:.5em .75em;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);line-height:1.35;overflow-wrap:break-word}.versus tbody tr:last-child>*{border-bottom:0}.versus thead th{font-weight:500;background:var(--panel)}.versus tr>:first-child{position:sticky;left:0;z-index:1;width:14em;background:var(--card);font-weight:600;color:var(--head)}.versus thead tr>:first-child{background:var(--panel);color:var(--soft)}
+.versus small{display:block;color:var(--soft);font-size:.84em;font-weight:400}.versus td b{white-space:nowrap;font-weight:600;color:var(--soft)}.versus td i{display:inline-block;width:1.3em;font-style:normal}.versus td.yes b{color:var(--good)}.versus td.partly b{color:var(--issues)}.versus .own{background:color-mix(in srgb,var(--c1) 11%,var(--bg))}.versus thead .own b{color:var(--head)}.versus thead a{font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19em),1fr));gap:.7em;margin-top:1.4em;align-items:stretch}
+.col li:last-child{border:0;padding-bottom:0}
+.col.plus>h3{color:var(--good)}.col.minus>h3{color:var(--bad)}.col.unk>h3{color:var(--unverified)}
+.col ul{list-style:none;padding:0}.col li{padding:.75em 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.none{color:var(--soft);padding:.75em 0}
+.briefs{display:grid;gap:.7em;align-content:start}.briefs.plus>h3{color:var(--good)}.briefs.minus>h3{color:var(--bad)}
+.brief-box{padding:0;transition:border-color .15s,background .15s}.brief-box:hover{border-color:var(--accent)}.brief-box:has([aria-expanded=true]){border-color:var(--accent);background:var(--panel)}.brief-more{padding:0 1.05em .85em calc(1.05em + 25px + .95em)}.brief-more p{margin:0}.brief-more .to{border:0;background:none;padding:0;margin-top:.55em;color:var(--accent);font-weight:600;text-align:left}.brief-more .to:hover{text-decoration:underline}
+.brief{border:0;background:none;padding:.85em 1.05em;display:grid;grid-template-columns:auto 1fr;gap:.1em .95em;align-items:center;width:100%;text-align:left;}
+.brief .icon{grid-row:1/3;width:25px;height:25px;color:var(--icon)}.brief span{color:var(--head);font-weight:600;line-height:1.35;overflow-wrap:anywhere;min-width:0}.brief small{color:var(--soft)}
+.frame{--c:var(--c1);border:1.5px solid color-mix(in srgb,var(--c) 65%,var(--bg));border-radius:14px;padding:.9em 1.1em 1.1em;background:color-mix(in srgb,var(--c) 5%,var(--bg))}.frame.high{--c:var(--bad)}.frame.medium{--c:var(--issues)}.frame>h3{color:var(--c)}.frame .box{background:var(--card)}
+.jump{display:block;text-align:left;width:100%}.jump:not(.box){border:0;background:none;padding:0}.box.jump{display:flex;flex-direction:column;justify-content:flex-start}.box.jump:hover{border-color:var(--accent)}.jump:hover{color:var(--accent)}
+.jump b{color:var(--head);font-weight:600}.jump small{margin-top:auto;padding-top:.45em;display:block;color:var(--soft)}
+.proof{list-style:none;display:flex;flex-wrap:wrap;gap:.25em 1.3em;margin-top:.55em;padding:0;font-size:.88em;color:var(--soft)}.col .proof li{border:0;padding:0}.proof li{min-width:0;overflow-wrap:anywhere}
+.split{display:grid;gap:0 1.8em;margin-top:1.4em;align-items:start}
+.split>h3{padding:.2em .8em .5em}.split>h3:not(:first-child){margin-top:1.1em}.split>.none{padding:0 .8em .3em}
+.split>.minus{--tone:var(--bad)}.split>.plus{--tone:var(--good)}.split>h3{color:var(--tone,var(--soft))}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:.8em;width:100%;border:0;border-radius:6px;background:none;padding:.55em .8em;text-align:left;line-height:1.35}
+.row:hover{background:var(--panel)}.row[aria-expanded=true]{background:var(--panel);color:var(--head);font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}
+.row .grade{padding:.05em .5em;font-size:.78em}
+.panel{min-width:0;padding:.2em 0 1.4em}.panel[hidden]{display:none}
+.panel h4{margin:0;font-size:1.35em;font-weight:700;line-height:1.25;letter-spacing:-.01em;text-wrap:balance}
+.panel h5{margin:0 0 .3em;font-size:.86em;font-weight:600;color:var(--soft)}
+.panel p{text-wrap:pretty}.note{color:var(--soft);font-size:.9em;margin-top:.4em}
+.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:.7em;margin-top:.7em}
+.cell.full{grid-column:1/-1}.cell p{max-width:46em}.cell ul{padding-left:1.1em}.cell li{margin:.35em 0;overflow-wrap:anywhere}
+.todo{background:var(--panel)}.todo h5{color:var(--accent)}
+.open-note{margin-top:1.4em;padding-top:.8em;border-top:1px solid var(--line);max-width:none}.sources{margin-top:1.1em}.sources .proof{margin-top:0}
+@media(min-width:901px){.split{grid-template-columns:minmax(16em,22em) minmax(0,1fr);grid-template-rows:repeat(var(--rows),auto) 1fr}.split>h3,.split>.row,.split>.none{grid-column:1}.split>.panel{grid-column:2;grid-row:1/-1;padding-top:.3em}}
+@media(max-width:900px){.split>.panel{padding:.9em .8em 1.6em}.panel h4{display:none}}
+h2+.lead{margin-top:.7em}
+code{font:.93em ui-monospace,"Cascadia Mono",Consolas,monospace;overflow-wrap:anywhere}
+.map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.4em;margin-top:1.4em;align-items:start}
+.map section{display:grid;gap:.7em}.map h3{color:var(--soft);font-weight:600}
+.map .overview{grid-column:1/-1;column-gap:1.4em;grid-template-columns:repeat(4,minmax(0,1fr))}.map .overview h3{grid-column:1/-1}
+.tile.plain{background:var(--card);color:var(--soft);align-content:center}
+#toMap[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}
+.tile{border:0;border-radius:10px;padding:.85em 1em;text-align:left;display:grid;gap:.2em}
+.tile b{color:var(--ink);font-weight:600;line-height:1.25}.tile span{font-size:.86em;font-weight:600}
+.tile:not(:disabled):hover{box-shadow:inset 0 0 0 2px currentColor}.tile:disabled{cursor:default;opacity:.65}
+td ul{padding-left:1.1em}th.w{color:var(--good)}th.l{color:var(--bad)}
+.scope{margin-top:1.4em;color:var(--soft);font-size:.92em;display:grid;gap:.25em;max-width:70em}.scope b{font-weight:600}
+.features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7em;margin-top:1.4em}.features+.cols{margin-top:.7em}
+.feature{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2em .95em;align-content:start}.feature .icon{grid-row:1/3;width:25px;height:25px;margin-top:.1em;color:var(--icon)}.feature b{color:var(--head);font-weight:600;line-height:1.35}.feature p{color:var(--soft);font-size:.93em;line-height:1.45}
+.fit-yes li,.fit-no li{padding:.5em 0}.trial li span{min-width:0;overflow-wrap:anywhere}.fit-yes>h3{color:var(--good)}.fit-no>h3{color:var(--soft)}
+.trial{margin-top:.7em}.trial h3{color:var(--head)}.trial ol{list-style:none;counter-reset:n;margin:.8em 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:.9em 1.6em}
+.chart{margin-top:.7em}.chart h3{display:flex;flex-wrap:wrap;gap:.2em 1.4em;align-items:center;color:var(--head)}.chart h3 small{font-weight:500;color:var(--soft);display:inline-flex;align-items:center;gap:.45em}
+.step.auto{--c:var(--good)}.step.manual{--c:var(--c1)}.step.none,.step.unknown{--c:var(--soft);border-style:dashed}.level>.diagram{margin-top:0}.tone0,.tone1{--c:var(--c1)}.tone2{--c:var(--c3)}.tone3{--c:var(--c4)}
+.mark-tag{align-self:end;margin-top:.35em;padding:.12em .75em;border-radius:1em;background:color-mix(in srgb,var(--c) 20%,var(--bg));color:var(--head);font-size:.84em;line-height:1.45}
+.diagram{position:relative;margin-top:1em}.diagram.looped:not(.column){padding-bottom:3.9em}.diagram ol{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2.6em}
+.step{border:1.5px solid color-mix(in srgb,var(--c) 60%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--c) 9%,var(--bg));padding:1em .9em;display:grid;grid-template-rows:auto auto 1fr auto;gap:.4em;justify-items:center;text-align:center;min-width:0;overflow-wrap:break-word}
+.step b{color:var(--head);font-weight:600;line-height:1.3}.step small{color:var(--soft);font-size:.93em;line-height:1.45}.badge{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,var(--bg))}.badge .icon{width:25px;height:25px;color:var(--c)}
+.blueprint{position:relative;margin-top:1.4em}.tiers{display:grid;gap:4.6em}.tier{display:flex;justify-content:center;gap:2.6em}
+.part{position:relative;z-index:1;flex:0 1 17.5em;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.15em .85em;align-content:center;text-align:left;padding:.8em 1em;border:1.5px solid color-mix(in srgb,var(--c1) 55%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--c1) 9%,var(--bg));transition:opacity .15s,border-color .15s}
+.part .icon{grid-row:1/3;width:25px;height:25px;align-self:center;color:var(--icon)}.part b{color:var(--head);font-weight:600;line-height:1.3;overflow-wrap:break-word}.part small{color:var(--soft);font-size:.88em;line-height:1.35}
+.part.external{border-style:dashed;border-color:var(--soft);background:var(--card)}.part.external .icon{color:var(--soft)}.part:hover,.part[aria-pressed=true]{border-color:var(--accent)}.part[aria-pressed=true]{box-shadow:0 0 0 1.5px var(--accent);background:var(--panel)}.part.dim{opacity:.38}
+.blueprint .on path{stroke:var(--accent)}.blueprint .on .tip-end{fill:var(--accent)}.blueprint .off{opacity:.25}.wires text{font-size:12.5px;fill:var(--soft);stroke:var(--bg);stroke-width:6px;paint-order:stroke;stroke-linejoin:round}.wires text.on{fill:var(--head)}
+.detail{margin-top:1.4em;background:var(--panel);display:grid;gap:.45em}.detail>*{margin:0!important;padding:0}.detail ul{list-style:none;padding:0}.detail li span{color:var(--soft)}.outside{display:inline-block;width:1.7em;height:.9em;border:1.5px dashed var(--soft);border-radius:4px;margin-right:.6em;vertical-align:-.1em}.choices{margin-top:0!important}.choices b{color:var(--head);font-weight:600}.choices p{margin-top:.2em}
+.wires{position:absolute;inset:0;pointer-events:none}.wires path{fill:none;stroke:var(--soft);stroke-width:1.8}.wires .dash{stroke-dasharray:5 4}.wires .tip-end{fill:var(--soft);stroke:none}
+.loop{position:absolute;transform:translateX(-50%);color:var(--ink);font-size:.9em;white-space:nowrap}.step .again{display:none}.column .loop{display:none}.column .again{display:block;color:var(--ink)}
+.trial li{counter-increment:n;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.7em;align-items:start}.trial li::before{content:counter(n);width:1.75em;height:1.75em;border:1.5px solid var(--icon);border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:.92em}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.6em;padding:.5em clamp(12px,2vw,28px);border-bottom:1px solid var(--line);background:var(--panel);font-size:15px}
+header>div>button,#pick{border:1px solid var(--edge);background:var(--key);color:var(--ink);font:inherit;border-radius:7px;min-height:38px;padding:0 .85em;white-space:nowrap}
+header{position:relative;z-index:2}#nav,#tools{display:flex;align-items:center;gap:.6em;min-width:0}#tools{justify-self:end}#picker{position:relative;min-width:0;width:clamp(12em,24vw,21em)}
+#pick{width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis;padding-right:2em}#picker::after{content:"";position:absolute;right:1em;top:50%;width:.45em;height:.45em;border:solid var(--ink);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+#menu{position:absolute;top:calc(100% + 6px);left:0;width:max-content;min-width:100%;max-width:calc(100vw - 24px);max-height:calc(100vh - 70px);overflow:auto;padding:.4em;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 10px 28px #0005}
+#menu button{display:block;width:100%;border:0;border-radius:6px;background:none;padding:.32em .8em;text-align:left;line-height:1.4}#menu button:hover,#menu button:focus-visible{background:var(--bg);outline:none}
+#menu [aria-current]{background:var(--bg);color:var(--head);font-weight:600}#menu hr{margin:.4em .8em;border:0;border-top:1px solid var(--soft)}
+header>div>button:hover:not(:disabled),#pick:hover{border-color:var(--accent)}header>div>button:disabled{opacity:.4;cursor:default}
+#name{font-weight:600;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tools svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#tools button{padding:0 .55em}
+:root[data-theme=dark] .moon,:root:not([data-theme=dark]) .sun{display:none!important}
+#count{min-width:3.6em;text-align:center;font-variant-numeric:tabular-nums;color:var(--soft);white-space:nowrap}
+.safety{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16.5em),1fr));gap:.7em}.check{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.35em .75em;align-content:start;text-align:left;font:inherit;color:var(--ink);}.check .icon{width:25px;height:25px;color:var(--tone)}.check b{color:var(--head);font-weight:600;line-height:1.35}.check .grade{grid-column:1/-1;justify-self:start;font-size:.78em;padding:.05em .5em}.check p,.check small{grid-column:1/-1;margin:0;line-height:1.45;font-size:.93em}.check p{color:var(--soft)}.check small{color:var(--accent)}button.check:hover{border-color:var(--accent)}
+.check.good{--tone:var(--good)}.check.issues{--tone:var(--issues)}.check.bad{--tone:var(--bad)}.check.unverified{--tone:var(--soft)}
+.parts{display:grid;gap:.15em}.parts code{overflow-wrap:anywhere}
+.makers{display:grid;grid-template-columns:2fr 1.5fr 1fr;gap:.7em}.makers h5{margin:0 0 .3em;font-size:.86em;font-weight:600;color:var(--soft)}.makers b{color:var(--head);font-size:1.12em}.makers p{margin:.35em 0 .5em}@media(max-width:900px){.makers{grid-template-columns:minmax(0,1fr)}}
+.uses td.yes b{color:var(--good)}.uses td.condition b{color:var(--issues)}.uses td.no b{color:var(--bad)}.versus.uses td b{white-space:normal}.versus.uses tr>:nth-child(2){width:18%}
+.pillars td.critical b{color:var(--bad)}.pillars td.notable b{color:var(--issues)}.pillars td.easy b{color:var(--good)}
+.versus.topics{margin-top:0}.versus.topics table{min-width:0}.versus.topics tr>:first-child{width:36%}.versus.pillars tr>:first-child{width:24%}.versus.pillars tr>:nth-child(2){width:32%}.versus.pillars.wide tr>:first-child{width:17%}.versus.pillars.wide tr>:nth-child(2){width:25%}.versus.pillars.wide tr>:nth-child(3){width:26%}
+@media(max-width:600px){.topics :is(td,th){hyphens:auto}.versus{font-size:.9em}.versus table{min-width:58em}.versus tr>:first-child{width:9.8em}.versus :is(th,td){padding:.5em .6em}}
+@media(max-width:600px){.versus.expect tr>:first-child{width:31%}.versus.expect tr>:nth-child(2){width:31%}}
+@media(max-width:600px){.versus.pillars.wide thead{display:none}.versus.pillars.wide :is(table,tbody,tr){display:block}.versus.pillars.wide tr>*{display:block;position:static;width:auto!important;border:0;padding:.15em .8em}.versus.pillars.wide tr{padding:.6em 0;border-bottom:1px solid var(--line)}.versus.pillars.wide tr:last-child{border-bottom:0}}
+@media(max-width:900px){.numbers .fact{flex-basis:calc(50% - .7em)}.tiers,.tier{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:.6em}.detail{margin-top:0}.blueprint+.detail{margin-top:1em}.diagram ol{grid-auto-flow:row;gap:2em}.cover .stats,.cover .stats.five,.features{grid-template-columns:repeat(2,minmax(0,1fr))}.map,.map .overview{grid-template-columns:repeat(2,minmax(0,1fr))}#name{display:none}header{grid-template-columns:minmax(0,1fr) auto}#picker{flex:1}}
+@media(max-width:520px){.features{grid-template-columns:1fr}#menu{left:-2.4em}.map,.map .overview{grid-template-columns:1fr}header,#nav,#tools{gap:.35em}header>div>button{padding:0 .6em}#count,.word{display:none}pre i{width:3.2em}}
+@media(prefers-reduced-motion:no-preference){.slide.on .inner{animation:in .28s ease-out}@keyframes in{from{opacity:0;transform:translateX(14px)}}}
+@media print{.split{display:block}.panel[hidden]{display:block}.row{display:none}body{display:block;overflow:visible;font-size:11pt}html,body{height:auto}header{display:none}.slide{display:block;position:static;overflow:visible;break-after:page;padding:0}}
+</style>
+</head>
+<body>
+<header>
+<span id="name"></span><div id="nav"><button id="prev"></button><div id="picker"><button id="pick" aria-expanded="false" aria-controls="menu"></button><nav id="menu" hidden></nav></div><button id="next"></button></div>
+<div id="tools"><span id="count"></span><button id="toMap"><svg class="map-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg></button><button id="theme"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5z"/></svg></button></div>
+</header>
+<main id="deck"></main>
+<script type="application/json" id="labels">{
+"en": {
+  "title": "repository audit",
+  "prev": "Back",
+  "next": "Next",
+  "toLight": "Switch to light theme",
+  "toDark": "Switch to dark theme",
+  "main": "Strengths and weaknesses",
+  "mapTitle": "Audit map",
+  "cover": "Cover",
+  "overview": "Overview",
+  "plus": "Strengths",
+  "minus": "Weaknesses",
+  "none": "None found",
+  "fix": "Possible solution",
+  "workaround": "Workaround for now",
+  "how": "How it works",
+  "when": "When it shows",
+  "impactBad": "Consequence",
+  "impactGood": "Benefit",
+  "inferred": "Inferred from code, not observed",
+  "proof": "Sources",
+  "check": "Verification",
+  "section": "Section",
+  "sev": {"high": "Important", "medium": "Good to know", "low": "Minor"},
+  "issues": "What to keep in mind",
+  "notable": {"high": "Important", "medium": "Good to know", "low": "Minor"},
+  "issue": "Finding",
+  "level": "Severity",
+  "where": "Direction",
+  "arch": "How the project works",
+  "numbers": "Project in numbers",
+  "files": "Files",
+  "loc": "Lines of code, non-blank",
+  "testLoc": "Lines of tests",
+  "build": "build",
+  "filesShort": "files",
+  "langs": "Languages",
+  "other": "Other",
+  "downloads": "Downloads", "installs": "Installs",
+  "commits": "Commits",
+  "releases": "Releases",
+  "release": "Release",
+  "people": "Contributors / top share",
+  "activity": "Weekly activity",
+  "weekCommits": "Commits",
+  "weekStars": "New stars",
+  "open": "Issues open / closed",
+  "prs": "PRs open / merged",
+  "ciChecks": "CI checks on commit",
+  "testing": {"files": "Test files", "lines": "lines", "ci": "CI checks on commit", "results": "Tests passed / failed", "coverage": "Code coverage", "failed": "failed", "kinds": "What tests there are", "scope": "How well the features are covered", "rough": "Estimated from test names and descriptions, not from reading each test."},
+  "docs": {"title": "What the documentation answers", "question": "Question", "has": "Answer", "where": "Where", "languages": "Languages", "site": "Website", "open": "Open", "visuals": "Images and video", "fresh": "How up to date it is"},
+  "forks": "Forks",
+  "noData": "no data",
+  "trust": {"title": "Who uses it", "makers": "Who makes it", "kinds": {"person": "Single author", "team": "Team", "company": "Company", "community": "Community", "unknown": "Unknown"}, "popularity": "Popularity", "states": {"natural": "Looks natural", "early": "Too early to tell", "doubtful": "Raises questions"}, "ask": "Where to ask", "nowhere": "No public place for questions was found.", "sign": "Sign", "seen": "What is visible", "says": "What it means"},
+  "upkeep": {"title": "What to count on", "source": "Where it says so", "case": "Situation", "answer": "What to expect", "why": "Why", "state": "Project state", "states": {"growing": "Growing", "steady": "Maintained", "fading": "Fading", "abandoned": "Abandoned", "finished": "Finished", "unknown": "Unclear"}, "last": "From the last change to the audit", "today": "Less than a day", "gap": "Usually between releases", "lastRelease": "Last release", "reply": "Recent issues answered", "noIssues": "No issues yet", "usually": "usually", "of": "of", "top": "Top contributor share of recent changes", "plans": "Plans of the authors"},
+  "terms": {"title": "What you can do", "want": "You want to", "can": "Allowed", "cond": "Condition", "free": "no conditions", "kind": "Type", "paid": "Paid part", "included": "Third-party parts inside", "legal": "This is a plain-language explanation, not legal advice.", "kinds": {"open": "Free, almost no conditions", "copyleft": "Free, changes under the same terms", "limited": "Has restrictions", "none": "No license"}, "marks": {"yes": "Yes", "condition": "Yes, with a condition", "no": "No", "unknown": "Unclear"}, "pay": {"no": "No", "yes": "Yes", "unknown": "Unclear"}},
+  "reliance": {"title": "What the project relies on", "direct": "Dependencies", "vulns": "Known vulnerabilities", "none": "None found", "unknown": "Not checked", "lock": "Exact versions for builds", "locked": "Recorded", "unlocked": "Not recorded", "updates": "Bot that suggests library updates", "on": "Configured", "off": "Not configured", "parts": "Packages used", "own": "not a separate package", "rest": "Other dependencies", "all": "full list", "pillar": "Relies on", "role": "What it is for", "loss": "If it breaks or disappears", "about": "About vulnerabilities", "impact": {"critical": "Critical", "notable": "Noticeable", "easy": "Easy to replace"}},
+  "safety": {"title": "Main checks", "read": "Files were read, nothing was run. “Clean” means no signs of danger were found, not a guarantee.", "more": "Details", "autorun": "Runs without asking", "remote": "Code from the internet", "sending": "Sending data", "secrets": "Passwords and keys", "hidden": "Hidden code", "agent": "Commands for AI agents", "rights": "Excess permissions", "honesty": "Deception and imitation", "results": {"clean": "✓ Clean", "attention": "! Pay attention", "danger": "✕ Dangerous", "unknown": "? Not checked"}},
+  "delivery": {"title": "How a change reaches the user", "channels": "Published on", "notes": "Release notes", "build": "Can be built by yourself", "modes": {"auto": "automatic", "manual": "manual", "none": "none", "unknown": "unknown"}},
+  "fit": "Features and who it suits",
+  "fitYes": "It suits you if",
+  "fitNo": "It does not suit you if",
+  "trial": "How to try it safely",
+  "choices": "Key decisions",
+  "moreIn": "More in",
+  "compare": "Alternatives",
+  "feature": "Feature",
+  "thisOne": "this project",
+  "marks": {"yes": "Yes", "partly": "Partly", "no": "No", "unknown": "Unknown"},
+  "choose": "Better choice if",
+  "markNote": "Compared by documentation, nothing was run. “No” means the feature was not found there.",
+  "pickPart": "Select a part to see what it does and what it is connected to.",
+  "outside": "Dashed border: outside this repository.",
+  "problem": "Problem",
+  "solution": "Solution",
+  "result": "What it gives you",
+  "usage": "How it is used",
+  "openQuestions": "Left unverified:",
+  "inScope": "Checked:",
+  "outScope": "Not checked:",
+  "skipped": "Not in scope",
+  "absent": "Not applicable",
+  "stars": "Stars",
+  "age": "Project age",
+  "version": "Latest version",
+  "planned": "Next version (milestone)",
+  "done": "done",
+  "noVersion": "no releases",
+  "license": "License",
+  "commit": "Audited commit",
+  "audited": "Audited on",
+  "caveats": ["AI models can make mistakes. Double-check the results.", "The audit focuses on the parts the agent considered important to check."],
+  "quick": "Quick check",
+  "full": "Full audit",
+  "grades": {"good": "✓ Good", "issues": "! Has issues", "bad": "✕ Poor", "unverified": "? Not verified"},
+  "groups": {"product": "Product", "quality": "Quality", "risks": "Risks", "prospects": "Outlook"},
+  "purpose": "Purpose",
+  "dir": {"design": "Architecture", "tests": "Tests", "docs": "Documentation", "delivery": "Build and release", "security": "Security", "dependencies": "Dependencies", "license": "License", "maintenance": "Maintenance", "community": "Community and trust"},
+  "source": "Open the source"
+},
+"ru": {
+  "title": "аудит репозитория",
+  "prev": "Назад",
+  "next": "Вперёд",
+  "toLight": "Включить светлую тему",
+  "toDark": "Включить тёмную тему",
+  "main": "Сильные и слабые стороны",
+  "mapTitle": "Карта аудита",
+  "cover": "Обложка",
+  "overview": "Обзор",
+  "plus": "Сильные стороны",
+  "minus": "Слабые стороны",
+  "none": "Не обнаружено",
+  "fix": "Возможное решение",
+  "workaround": "Как обойти сейчас",
+  "how": "Как устроено",
+  "when": "Когда проявится",
+  "impactBad": "К чему приведёт",
+  "impactGood": "Что это даёт",
+  "inferred": "Вывод по коду, на практике не наблюдалось",
+  "proof": "Источники",
+  "check": "Проверка",
+  "section": "Раздел",
+  "sev": {"high": "Важное", "medium": "Стоит знать", "low": "Мелочь"},
+  "issues": "На что обратить внимание",
+  "notable": {"high": "Важное", "medium": "Стоит знать", "low": "Мелочи"},
+  "issue": "Замечание",
+  "level": "Важность",
+  "where": "Направление",
+  "arch": "Как устроен проект",
+  "numbers": "Проект в цифрах",
+  "files": "Всего файлов",
+  "loc": "Строки кода без пустых",
+  "testLoc": "Строки в тестах",
+  "build": "сборка",
+  "filesShort": "файлов",
+  "langs": "Языки проекта",
+  "other": "Другие",
+  "downloads": "Скачивания", "installs": "Установки",
+  "commits": "Коммиты",
+  "releases": "Выпуски",
+  "release": "Выпуск",
+  "people": "Участники / доля главного",
+  "activity": "Активность по неделям",
+  "weekCommits": "Коммиты",
+  "weekStars": "Новые звёзды",
+  "open": "Issues открыто / закрыто",
+  "prs": "PR открыто / принято",
+  "ciChecks": "Проверки CI на коммите",
+  "testing": {"files": "Файлы с тестами", "lines": "строк", "ci": "Проверки CI на коммите", "results": "Тестов пройдено / нет", "coverage": "Покрытие кода", "failed": "не прошло", "kinds": "Какие тесты есть", "scope": "Насколько охвачены возможности", "rough": "Оценка по названиям и описанию тестов, без разбора каждого."},
+  "docs": {"title": "Что можно найти в документации", "question": "Вопрос", "has": "Ответ", "where": "Где", "languages": "Языки", "site": "Отдельный сайт", "open": "Открыть", "visuals": "Картинки и видео", "fresh": "Насколько свежая"},
+  "forks": "Форки",
+  "noData": "нет данных",
+  "trust": {"title": "Кто пользуется", "makers": "Кто делает", "kinds": {"person": "Один автор", "team": "Команда", "company": "Компания", "community": "Сообщество", "unknown": "Неизвестно"}, "popularity": "Популярность", "states": {"natural": "Выглядит естественной", "early": "Судить рано", "doubtful": "Вызывает вопросы"}, "ask": "Где спросить", "nowhere": "Открытого места для вопросов не нашлось.", "sign": "Признак", "seen": "Что видно", "says": "О чём говорит"},
+  "upkeep": {"title": "На что рассчитывать", "source": "Где написано", "case": "Ситуация", "answer": "Чего ждать", "why": "Почему", "state": "Состояние проекта", "states": {"growing": "Развивается", "steady": "Поддерживается", "fading": "Затихает", "abandoned": "Заброшен", "finished": "Закончен", "unknown": "Неясно"}, "last": "От последнего изменения до аудита", "today": "Меньше дня", "gap": "Обычно между выпусками", "lastRelease": "Последний выпуск", "reply": "Последних обращений с ответом", "noIssues": "Обращений не было", "usually": "обычно", "of": "из", "top": "Доля главного участника в последних изменениях", "plans": "Планы авторов"},
+  "terms": {"title": "Что можно делать", "want": "Что вы хотите", "can": "Можно", "cond": "Условие", "free": "без условий", "kind": "Какая она", "paid": "Платная часть", "included": "Чужие части внутри", "legal": "Это объяснение простыми словами, а не юридическое заключение.", "kinds": {"open": "Свободная, почти без условий", "copyleft": "Свободная, изменения на тех же условиях", "limited": "Есть ограничения", "none": "Лицензии нет"}, "marks": {"yes": "Да", "condition": "Да, с условием", "no": "Нет", "unknown": "Неясно"}, "pay": {"no": "Нет", "yes": "Есть", "unknown": "Неясно"}},
+  "reliance": {"title": "На чём держится проект", "direct": "Зависимости", "vulns": "Известные уязвимости", "none": "Не найдено", "unknown": "Не проверено", "lock": "Точные версии для сборки", "locked": "Записаны", "unlocked": "Не записаны", "updates": "Робот, который предлагает обновить библиотеки", "on": "Настроен", "off": "Не настроен", "parts": "Что подключено", "own": "отдельно не подключается", "rest": "Остальные зависимости", "all": "полный список", "pillar": "Опора", "role": "Зачем нужна", "loss": "Если сломается или исчезнет", "about": "Об уязвимостях", "impact": {"critical": "Критично", "notable": "Заметно", "easy": "Легко заменить"}},
+  "safety": {"title": "Главные проверки", "read": "Просмотр файлов без запуска. «Чисто» значит, что признаков опасности не нашлось, а не гарантию.", "more": "Разобрать", "autorun": "Запуск без спроса", "remote": "Чужой код из интернета", "sending": "Отправка данных", "secrets": "Пароли и ключи", "hidden": "Скрытый код", "agent": "Команды для ИИ-агента", "rights": "Лишние права", "honesty": "Обман и подделка", "results": {"clean": "✓ Чисто", "attention": "! Обратить внимание", "danger": "✕ Опасно", "unknown": "? Не проверено"}},
+  "delivery": {"title": "Путь изменений до пользователя", "channels": "Где публикуется", "notes": "Описание изменений", "build": "Можно собрать самому", "modes": {"auto": "автоматически", "manual": "вручную", "none": "нет", "unknown": "неизвестно"}},
+  "fit": "Возможности и кому подойдёт",
+  "fitYes": "Подойдёт, если",
+  "fitNo": "Не подойдёт, если",
+  "trial": "Как попробовать безопасно",
+  "choices": "Ключевые решения",
+  "moreIn": "Подробнее в разделе",
+  "compare": "Сравнение с аналогами",
+  "feature": "Возможность",
+  "thisOne": "этот проект",
+  "marks": {"yes": "Есть", "partly": "Частично", "no": "Нет", "unknown": "Неизвестно"},
+  "choose": "Лучше взять, если",
+  "markNote": "Сравнение по документации, без запуска. «Нет» значит, что в ней такой возможности не найдено.",
+  "pickPart": "Нажмите на часть, чтобы увидеть, что она делает и с чем связана.",
+  "outside": "Пунктирная рамка: часть вне этого репозитория.",
+  "problem": "Проблема",
+  "solution": "Решение",
+  "result": "Что это даёт",
+  "usage": "Как этим пользуются",
+  "openQuestions": "Что осталось непроверенным:",
+  "inScope": "Проверено:",
+  "outScope": "Не проверялось:",
+  "skipped": "Не входило в проверку",
+  "absent": "Не относится к проекту",
+  "stars": "Звёзды",
+  "age": "Возраст проекта",
+  "version": "Последняя версия",
+  "planned": "Следующая версия (milestone)",
+  "done": "готово",
+  "noVersion": "нет выпусков",
+  "license": "Лицензия",
+  "commit": "Проверен коммит",
+  "audited": "Аудит проведён",
+  "caveats": ["Модели ИИ могут ошибаться. Перепроверяйте результат.", "Основное внимание уделено тем частям, которые агент посчитал важным проверить."],
+  "quick": "Быстрая проверка",
+  "full": "Полный аудит",
+  "grades": {"good": "✓ Хорошо", "issues": "! Есть замечания", "bad": "✕ Плохо", "unverified": "? Не проверено"},
+  "groups": {"product": "О продукте", "quality": "О качестве", "risks": "О рисках", "prospects": "О перспективах"},
+  "purpose": "Назначение",
+  "dir": {"design": "Архитектура", "tests": "Тесты", "docs": "Документация", "delivery": "Сборка и выпуск", "security": "Безопасность", "dependencies": "Зависимости", "license": "Лицензия", "maintenance": "Поддержка", "community": "Сообщество и доверие"},
+  "source": "Открыть источник"
+}
+}</script>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(() => {
+// Dashes in report text look the same however the agent typed them; paths, links and code stay as is.
+const tidy = (v, key) => typeof v === 'string' ? (['path', 'url'].includes(key) ? v : v.split('`').map((part, i) => i % 2 ? part : part.replace(/ [-–—] /g, '\u00a0– ')).join('`'))
+  : Array.isArray(v) ? v.map((x) => tidy(x, key)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tidy(x, k)])) : v
+const FEATURE_ICONS = ['flow', 'people', 'chip', 'agent', 'history', 'plug', 'data', 'shield', 'speed', 'screen', 'code', 'docs', 'search', 'cloud', 'tool']
+const CELL = /^(yes|partly|no|unknown)(?:: (.+))?$/
+const STEP_ICONS = [...FEATURE_ICONS, 'pen', 'play', 'check', 'flag', 'box', 'download']
+
+const GROUPS = {
+  product: [],
+  quality: ['security', 'design', 'tests', 'docs', 'delivery'],
+  risks: ['dependencies', 'license'],
+  prospects: ['maintenance', 'community'],
+}
+const DIRECTIONS = Object.values(GROUPS).flat()
+const CHECKS = ['autorun', 'remote', 'sending', 'secrets', 'hidden', 'agent', 'rights', 'honesty']
+const SEVERITIES = ['high', 'medium', 'low']
+const QUICK = ['security', 'license', 'maintenance']
+
+// Checks that the data is complete and consistent. The agent checks text length and file existence.
+const LABELS = JSON.parse(document.getElementById('labels').textContent)
+
+function validate(report, facts, labels) {
+  const errors = []
+  const fail = (where, text) => errors.push(`${where}: ${text}`)
+  const text = (where, value) => { if (typeof value !== 'string' || !value.trim()) fail(where, 'non-empty text is required') }, plain = text
+  const named = (value) => typeof value === 'string' && value.trim() !== ''
+  const list = (where, value, min, max) => {
+    if (!Array.isArray(value)) { fail(where, 'an array is required'); return [] }
+    if (value.length < min || value.length > max) fail(where, `${value.length} items, expected ${min}–${max}`)
+    return value
+  }
+  const oneOf = (where, value, allowed) => { if (!allowed.includes(value)) fail(where, `allowed: ${allowed.join(', ')}`) }
+  const link = (where, value) => {
+    try { if (new URL(value).protocol !== 'https:') throw 0 } catch { fail(where, 'an https:// link is required') }
+  }
+  const evidence = (where, value) => list(where, value, 1, 6).forEach((item, i) => {
+    const at = `${where}[${i}]`
+    const kinds = ['path', 'url', 'check'].filter((key) => item?.[key] !== undefined)
+    if (kinds.length !== 1) return fail(at, 'exactly one of path, url, check is required')
+    if (kinds[0] === 'path') {
+      if (!named(item.path)) fail(at, 'path: a file path is required')
+      if (item.lines !== undefined && !/^\d+(-\d+)?$/.test(item.lines)) fail(at, 'lines: "12" or "12-30"')
+    } else if (kinds[0] === 'url') { link(at, item.url); text(`${at}.title`, item.title, 120) } else text(`${at}.check`, item.check, 240)
+  })
+  const points = (where, value, min, max, kind) => list(where, value, min, max).forEach((item, i) => {
+    const at = `${where}[${i}]`, full = report.mode === 'full', weak = kind === 'weakness'
+    plain(`${at}.text`, item?.text, weak ? 80 : 110)
+    // A point is split into short parts, each answering one question.
+    for (const [key, limit, needed] of [['how', 260, full], ['when', 170, full && weak], ['impact', 200, full]])
+      if (needed || item?.[key] !== undefined) plain(`${at}.${key}`, item?.[key], limit)
+    if (item?.inferred !== undefined) oneOf(`${at}.inferred`, item.inferred, [true, false])
+    if (weak) { oneOf(`${at}.severity`, item?.severity, SEVERITIES); plain(`${at}.why`, item?.why, 130); text(`${at}.fix`, item?.fix, 200)
+      if (item?.workaround !== undefined) text(`${at}.workaround`, item.workaround, 170) }
+    evidence(`${at}.evidence`, item?.evidence)
+  })
+
+  try { Intl.getCanonicalLocales(report.lang)[0].length } catch { fail('report.lang', 'a language tag is required, for example en, ru, de or pt-BR') }
+  // A language without built-in labels needs a complete translated set.
+  const same = (where, sample, value) => {
+    if (typeof sample === 'string') return text(where, value)
+    for (const key of Object.keys(sample)) same(`${where}.${key}`, sample[key], value?.[key])
+  }
+  same('labels', LABELS.en, labels)
+  oneOf('mode', report.mode, ['quick', 'full'])
+  for (const key of ['name', 'url', 'commit', 'commitDate', 'createdAt']) text(`facts.repo.${key}`, facts.repo?.[key])
+  if (!/^[0-9a-f]{40,64}$/.test(facts.repo?.commit)) fail('facts.repo.commit', 'the full commit SHA is required')
+  for (const key of ['file', 'folder']) if (!/^https:\/\/.+\{path\}/.test(facts.links?.[key])) fail(`facts.links.${key}`, 'an https:// address with {path} is required')
+  if (facts.links?.lines !== undefined && !/\{from\}.*\{to\}/.test(facts.links.lines)) fail('facts.links.lines', 'must contain {from} and {to}')
+  for (const key of ['issues', 'pulls', 'releases', 'commits', 'forks', 'checks']) if (facts.links?.[key] !== undefined) link(`facts.links.${key}`, facts.links[key])
+  link('facts.repo.url', facts.repo?.url); text('facts.collectedAt', facts.collectedAt)
+  for (const [where, value] of Object.entries({ 'facts.collectedAt': facts.collectedAt, 'facts.repo.commitDate': facts.repo?.commitDate, 'facts.repo.createdAt': facts.repo?.createdAt })) if (Number.isNaN(Date.parse(value))) fail(where, 'an ISO 8601 date is required')
+  for (const key of ['stars', 'forks']) if (facts.popularity?.[key] !== undefined && !Number.isInteger(facts.popularity[key])) fail(`facts.popularity.${key}`, 'an integer is required')
+  text('headline', report.headline, 170)
+  text('license', report.license, 40)
+  // Not every distribution channel has a public counter; without one the field is omitted.
+  if (report.downloads !== undefined) {
+    const { kind, count, period, channel, url } = report.downloads ?? {}
+    oneOf('downloads.kind', kind, ['downloads', 'installs'])
+    if (!Number.isInteger(count) || count < 0) fail('downloads.count', 'an integer is required')
+    if (period !== undefined) text('downloads.period', period, 40); text('downloads.channel', channel, 30); link('downloads.url', url)
+  }
+  // There is no overall verdict: readers weigh the project against their own task.
+  for (const key of ['problem', 'solution', 'result']) plain(`about.${key}`, report.about?.[key], 160)
+  list('about.usage', report.about?.usage, 0, 5).forEach((s, i) => { plain(`about.usage[${i}].text`, s?.text, 45); text(`about.usage[${i}].note`, s?.note, 70)
+    oneOf(`about.usage[${i}].icon`, s?.icon, STEP_ICONS); if (s?.tag !== undefined) plain(`about.usage[${i}].tag`, s.tag, 25)
+    if (s?.back === undefined) return
+    if (!Number.isInteger(s.back.to) || s.back.to < 1 || s.back.to > i) fail(`about.usage[${i}].back.to`, 'the number of an earlier step, counting from 1')
+    plain(`about.usage[${i}].back.text`, s.back.text, 45)
+  })
+  if ([1, 2].includes(report.about?.usage?.length)) fail('about.usage', '3–5 steps or an empty array')
+  if (new Set(report.about?.usage?.map?.((s) => s?.tag).filter(Boolean)).size > 3) fail('about.usage', 'no more than three different tags')
+  if (report.about?.usage?.filter?.((s) => s?.back).length > 1) fail('about.usage', 'no more than one step back')
+  list('features', report.features, 3, 6).forEach((f, i) => {
+    oneOf(`features[${i}].icon`, f?.icon, FEATURE_ICONS); plain(`features[${i}].text`, f?.text, 60); text(`features[${i}].note`, f?.note, 110)
+  })
+  for (const key of ['yes', 'no']) list(`fit.${key}`, report.fit?.[key], 1, 5).forEach((v, i) => text(`fit.${key}[${i}]`, v, 110))
+  list('trial', report.trial, 0, 5).forEach((v, i) => text(`trial[${i}]`, v, 160))
+
+  const directions = list('directions', report.directions, 1, 9)
+  const ids = directions.map((d) => d?.id)
+  // A repository can be anything: a direction with nothing to check is skipped with a reason.
+  const absent = list('notApplicable', report.notApplicable, 0, 6)
+  absent.forEach((n, i) => {
+    oneOf(`notApplicable[${i}].id`, n?.id, DIRECTIONS.filter((id) => !QUICK.includes(id))); text(`notApplicable[${i}].why`, n?.why, 120)
+    if (ids.includes(n?.id)) fail(`notApplicable[${i}].id`, 'this direction is already graded')
+  })
+  for (const id of report.mode === 'quick' ? QUICK : DIRECTIONS) if (!ids.includes(id) && !absent.some((n) => n?.id === id)) fail('directions', `missing direction ${id}`)
+  if (new Set(ids).size !== ids.length) fail('directions', 'a direction is repeated')
+  directions.forEach((d, i) => {
+    const at = `directions[${d?.id ?? i}]`
+    oneOf(`${at}.id`, d?.id, DIRECTIONS)
+    oneOf(`${at}.grade`, d?.grade, ['good', 'issues', 'bad', 'unverified'])
+    text(`${at}.summary`, d?.summary, 260)
+    points(`${at}.strengths`, d?.strengths, 0, 4, 'strength')
+    points(`${at}.weaknesses`, d?.weaknesses, 0, 6, 'weakness')
+    list(`${at}.unverified`, d?.unverified, d?.grade === 'unverified' ? 1 : 0, 4).forEach((v, n) => text(`${at}.unverified[${n}]`, v, 260))
+    if (d?.grade === 'bad' && !d.weaknesses?.length) fail(at, 'grade bad needs at least one weakness')
+    if (d?.grade === 'good' && !d.strengths?.length) fail(at, 'grade good needs at least one strength')
+  })
+  // Main points: a short phrase linked to the same kind of point in a direction.
+  for (const key of ['strengths', 'weaknesses']) list(key, report[key], 0, 5).forEach((item, i) => {
+    plain(`${key}[${i}].text`, item?.text, 90); text(`${key}[${i}].note`, item?.note, 110)
+    // A point either takes its explanation from a direction or carries its own.
+    if (item?.direction === undefined) {
+      oneOf(`${key}[${i}].icon`, item?.icon, STEP_ICONS); text(`${key}[${i}].how`, item?.how, 260); evidence(`${key}[${i}].evidence`, item?.evidence)
+      return
+    }
+    for (const extra of ['icon', 'how', 'evidence']) if (item[extra] !== undefined) fail(`${key}[${i}].${extra}`, 'not needed: with direction set, this comes from the direction')
+    const direction = directions.find((d) => d?.id === item.direction)
+    if (!direction) fail(`${key}[${i}].direction`, 'no such graded direction; if the point does not come from one, drop the field and give icon, how and evidence')
+    else if (!direction[key]?.some((p) => p?.text === item.finding)) fail(`${key}[${i}].finding`, `no such point in ${item.direction}.${key}`)
+  })
+  const checks = list('safety.checks', report.safety?.checks, 4, 8)
+  checks.forEach((c, i) => {
+    const at = `safety.checks[${i}]`
+    oneOf(`${at}.id`, c?.id, CHECKS); oneOf(`${at}.result`, c?.result, ['clean', 'attention', 'danger', 'unknown']); plain(`${at}.note`, c?.note, 110)
+    if (checks.findIndex((x) => x?.id === c?.id) !== i) fail(`${at}.id`, 'a check is repeated')
+    if (['attention', 'danger'].includes(c?.result)) {
+      const from = directions.find((d) => d?.id === (c.direction ?? 'security'))
+      if (!from?.weaknesses?.some((w) => w?.text === c.finding)) fail(`${at}.finding`, 'the text of a weakness from security, or from the direction named in direction, is required')
+    } else if (c?.finding !== undefined || c?.direction !== undefined) fail(`${at}.finding`, 'only for attention and danger')
+  })
+  for (const id of ['autorun', 'secrets', 'hidden', 'honesty']) if (!checks.some((c) => c?.id === id)) fail('safety.checks', `check ${id} is required for every repository`)
+  if (checks.some((c) => c?.result === 'danger') && directions.find((d) => d?.id === 'security')?.grade !== 'bad') fail('safety.checks', 'with danger the security grade must be bad')
+  {
+    const { kind, path, paid, uses, included } = report.terms ?? {}
+    oneOf('terms.kind', kind, ['open', 'copyleft', 'limited', 'none'])
+    if (path !== undefined ? !named(path) : kind !== 'none') fail('terms.path', 'an existing license file is required; without one only kind none')
+    if (kind === 'none' && directions.find((d) => d?.id === 'license')?.grade !== 'bad') fail('terms.kind', 'without a license the license grade must be bad')
+    oneOf('terms.paid.mark', paid?.mark, ['no', 'yes', 'unknown']); if (paid?.note !== undefined) plain('terms.paid.note', paid.note, 40); if (paid?.url !== undefined) link('terms.paid.url', paid.url)
+    list('terms.uses', uses, 3, 7).forEach((u, i) => {
+      const at = `terms.uses[${i}]`
+      plain(`${at}.text`, u?.text, 60); oneOf(`${at}.mark`, u?.mark, ['yes', 'condition', 'no', 'unknown'])
+      if (u?.note !== undefined || u?.mark !== 'yes') plain(`${at}.note`, u?.note, 120)
+    })
+    list('terms.included', included, 0, 6).forEach((p, i) => {
+      const at = `terms.included[${i}]`
+      plain(`${at}.name`, p?.name, 40); plain(`${at}.license`, p?.license, 30); plain(`${at}.note`, p?.note, 140)
+      if (p?.url !== undefined) link(`${at}.url`, p.url); else if (!named(p?.path)) fail(at, 'url or the path of an existing file is required')
+    })
+  }
+  {
+    const { state, expect, plans } = report.upkeep ?? {}
+    oneOf('upkeep.state', state, ['growing', 'steady', 'fading', 'abandoned', 'finished', 'unknown'])
+    if (facts.repo?.archived && ['growing', 'steady'].includes(state)) fail('upkeep.state', 'the repository is archived')
+    list('upkeep.expect', expect, 3, 5).forEach((e, i) => {
+      const at = `upkeep.expect[${i}]`
+      plain(`${at}.text`, e?.text, 60); plain(`${at}.answer`, e?.answer, 35); oneOf(`${at}.mark`, e?.mark, ['good', 'unclear', 'bad']); plain(`${at}.note`, e?.note, 120)
+    })
+    if (plans !== undefined) { plain('upkeep.plans.text', plans?.text, 220); if (plans?.url !== undefined) link('upkeep.plans.url', plans.url); else if (!named(plans?.path)) fail('upkeep.plans', 'url or the path of an existing file is required') }
+  }
+  if (report.mode === 'full') {
+    if (report.directions?.some?.((d) => d?.id === 'community')) {
+      const { makers, signals, popularity, ask } = report.trust ?? {}
+      const places = (where, value, min) => list(where, value, min, 4).forEach((l, i) => { plain(`${where}[${i}].title`, l?.title, 40); link(`${where}[${i}].url`, l?.url) })
+      oneOf('trust.makers.kind', makers?.kind, ['person', 'team', 'company', 'community', 'unknown']); plain('trust.makers.text', makers?.text, 260); places('trust.makers.links', makers?.links, 1)
+      oneOf('trust.popularity.state', popularity?.state, ['natural', 'early', 'doubtful']); plain('trust.popularity.note', popularity?.note, 200)
+      places('trust.ask', ask, 0)
+      list('trust.signals', signals, 3, 6).forEach((s, i) => {
+        const at = `trust.signals[${i}]`
+        plain(`${at}.text`, s?.text, 40); plain(`${at}.value`, s?.value, 60); plain(`${at}.verdict`, s?.verdict, 30); oneOf(`${at}.mark`, s?.mark, ['good', 'unclear', 'bad']); plain(`${at}.note`, s?.note, 130)
+        if (s?.url !== undefined) link(`${at}.url`, s.url)
+      })
+    }
+    if (report.directions?.some?.((d) => d?.id === 'dependencies')) {
+      const { direct, vulnerabilities: v, pillars } = report.reliance ?? {}
+      const used = list('reliance.pillars', pillars, 0, 7).flatMap((p, i) => {
+        const at = `reliance.pillars[${i}]`
+        plain(`${at}.name`, p?.name, 30); plain(`${at}.role`, p?.role, 80); oneOf(`${at}.impact`, p?.impact, ['critical', 'notable', 'easy']); plain(`${at}.note`, p?.note, 110)
+        if (p?.url !== undefined) link(`${at}.url`, p.url)
+        return list(`${at}.parts`, p?.parts, 0, 8).map((n, k) => { plain(`${at}.parts[${k}]`, n, 50); return n })
+      })
+      if (used.length > (direct?.count ?? 0) || new Set(used).size !== used.length) fail('reliance.pillars', 'parts lists more names than direct.count, or repeats them')
+      if (direct !== undefined) {
+        if (!Number.isInteger(direct?.count) || direct.count < 0) fail('reliance.direct.count', 'an integer is required')
+        if (!named(direct?.path)) fail('reliance.direct.path', 'an existing file listing the dependencies is required')
+        oneOf('reliance.vulnerabilities.status', v?.status, ['none', 'found', 'unknown']); plain('reliance.vulnerabilities.note', v?.note, 260)
+        if (v?.status === 'found' ? !(Number.isInteger(v.count) && v.count > 0) : v?.count !== undefined) fail('reliance.vulnerabilities.count', 'an integer above zero, only with status found')
+        if (v?.url !== undefined) link('reliance.vulnerabilities.url', v.url)
+      } else if (v !== undefined) fail('reliance.vulnerabilities', 'not needed without direct')
+    }
+    if (report.directions?.some?.((d) => d?.id === 'delivery')) {
+      const { channels, notes, build, steps } = report.delivery ?? {}
+      const path = list('delivery.steps', steps, 0, 5)
+      if (path.length === 1) fail('delivery.steps', '2–5 steps, or an empty array if the project is not released anywhere')
+      path.forEach((s, i) => {
+        const at = `delivery.steps[${i}]`
+        plain(`${at}.text`, s?.text, 40); plain(`${at}.note`, s?.note, 80); oneOf(`${at}.mode`, s?.mode, ['auto', 'manual', 'none', 'unknown']); oneOf(`${at}.icon`, s?.icon, STEP_ICONS)
+      })
+      if (path.length) {
+        plain('delivery.channels.text', channels?.text, 40); link('delivery.channels.url', channels?.url)
+        for (const [key, value] of Object.entries({ notes, ...(build !== undefined && { build }) })) {
+          oneOf(`delivery.${key}.mark`, value?.mark, ['yes', 'partly', 'no'])
+          if (value?.mark === 'no') continue
+          if (value?.url !== undefined) link(`delivery.${key}.url`, value.url)
+          else if (!named(value?.path)) fail(`delivery.${key}`, 'url or the path of an existing file is required')
+        }
+      }
+    }
+    if (report.directions?.some?.((d) => d?.id === 'docs')) {
+      const { languages, site, visuals, freshness, topics } = report.documentation ?? {}
+      text('documentation.languages', languages, 60)
+      if (site !== undefined) link('documentation.site', site)
+      if (visuals !== undefined) text('documentation.visuals', visuals, 60)
+      if (freshness !== undefined) plain('documentation.freshness', freshness, 220)
+      const rows = list('documentation.topics', topics, 0, 8)
+      if (rows.length && rows.length < 3) fail('documentation.topics', '3–8 questions, or an empty array if there is no documentation')
+      if (rows.length && freshness === undefined) fail('documentation.freshness', 'required when there is documentation')
+      rows.forEach((t, i) => {
+        const at = `documentation.topics[${i}]`
+        plain(`${at}.text`, t?.text, 50); oneOf(`${at}.mark`, t?.mark, ['yes', 'partly', 'no'])
+        if (t?.note !== undefined || t?.mark === 'partly') plain(`${at}.note`, t?.note, 80)
+        list(`${at}.pages`, t?.pages, t?.mark === 'no' ? 0 : 1, t?.mark === 'no' ? 0 : 3).forEach((p, n) => {
+          text(`${at}.pages[${n}].title`, p?.title, 40)
+          if (p?.url !== undefined) link(`${at}.pages[${n}]`, p.url); else if (!named(p?.path)) fail(`${at}.pages[${n}]`, `url or the path of an existing file is required`)
+        })
+      })
+    }
+    if (report.directions?.some?.((d) => d?.id === 'tests')) {
+      const { kinds, scope, results, coverage } = report.testing ?? {}
+      const found = list('testing.kinds', kinds, 0, 6)
+      found.forEach((k, i) => { plain(`testing.kinds[${i}].text`, k?.text, 40); text(`testing.kinds[${i}].note`, k?.note, 110) })
+      // Without tests there is no coverage to describe: the direction itself says they are missing.
+      if (found.length) plain('testing.scope', scope, 300); else if (scope !== undefined) fail('testing.scope', 'not needed when kinds is empty')
+      if (results !== undefined) { for (const key of ['passed', 'failed']) if (!Number.isInteger(results?.[key]) || results[key] < 0) fail(`testing.results.${key}`, 'an integer is required'); link('testing.results.url', results?.url) }
+      if (coverage !== undefined) { if (!(coverage?.percent >= 0 && coverage.percent <= 100)) fail('testing.coverage.percent', 'a number from 0 to 100 is required'); link('testing.coverage.url', coverage?.url) }
+    }
+    const { summary, parts, links, decisions } = report.architecture ?? {}
+    text('architecture.summary', summary, 300)
+    const known = list('architecture.parts', parts, 2, 9), rows = {}
+    known.forEach((p, i) => {
+      const at = `architecture.parts[${i}]`
+      if (!/^[a-z][a-z0-9-]*$/.test(p?.id) || known.findIndex((x) => x?.id === p?.id) !== i) fail(`${at}.id`, 'a unique id in Latin letters is required')
+      plain(`${at}.name`, p?.name, 32); plain(`${at}.role`, p?.role, 80); text(`${at}.details`, p?.details, 300); oneOf(`${at}.icon`, p?.icon, STEP_ICONS)
+      oneOf(`${at}.row`, p?.row, [1, 2, 3, 4]); rows[p?.row] = (rows[p?.row] || 0) + 1
+      if (p?.external !== undefined) oneOf(`${at}.external`, p.external, [true, false])
+      if (p?.path === undefined) { if (!p?.external) fail(`${at}.path`, 'a path in the repository is required; an external part has external: true instead') }
+      else if (!named(p.path)) fail(`${at}.path`, 'a path in the repository is required')
+    })
+    for (const [row, count] of Object.entries(rows)) if (count > 4) fail('architecture.parts', `row ${row} has ${count} parts, at most 4 fit`)
+    const seen = new Set()
+    list('architecture.links', links, 0, 12).forEach((l, i) => {
+      const at = `architecture.links[${i}]`, [a, b] = [l?.from, l?.to].map((id) => known.find((p) => p?.id === id))
+      plain(`${at}.text`, l?.text, 24)
+      if (!a || !b || a === b) return fail(at, 'from and to must be ids of two different parts')
+      const same = known.filter((p) => p?.row === a.row)
+      if (Math.abs(a.row - b.row) > 1 || (a.row === b.row && Math.abs(same.indexOf(a) - same.indexOf(b)) !== 1)) fail(at, 'an arrow joins adjacent rows or neighbours in a row: rearrange the parts or describe the link in details')
+      const pair = [a.id, b.id].sort().join()
+      if (seen.has(pair)) fail(at, 'one arrow between two parts is enough'); seen.add(pair)
+    })
+    list('architecture.decisions', decisions, 0, 4).forEach((d, i) => { plain(`architecture.decisions[${i}].text`, d?.text, 80); text(`architecture.decisions[${i}].effect`, d?.effect, 170) })
+    // Comparison table: the first cell is the audited project, then the alternatives in order.
+    const { name, summary: gist, projects, features } = report.alternatives ?? {}
+    plain('alternatives.name', name, 30); text('alternatives.summary', gist, 260)
+    const rivals = list('alternatives.projects', projects, 0, 5)
+    rivals.forEach((a, i) => {
+      const at = `alternatives.projects[${i}]`
+      plain(`${at}.name`, a?.name, 30); link(`${at}.url`, a?.url); plain(`${at}.about`, a?.about, 70); text(`${at}.choose`, a?.choose, 150)
+      if (a?.stars !== undefined && (!Number.isInteger(a.stars) || a.stars < 0)) fail(`${at}.stars`, 'an integer is required')
+      evidence(`${at}.evidence`, a?.evidence)
+    })
+    const marks = list('alternatives.features', features, rivals.length ? 5 : 0, rivals.length ? 12 : 0).map((f, i) => {
+      const at = `alternatives.features[${i}]`
+      plain(`${at}.text`, f?.text, 50)
+      return list(`${at}.cells`, f?.cells, rivals.length + 1, rivals.length + 1).map((c, n) => {
+        const [, mark, note] = CELL.exec(c) ?? []
+        if (!mark) fail(`${at}.cells[${n}]`, 'yes, partly, no or unknown is required, with a note if needed: "partly: paid version only"')
+        else if (mark === 'partly' && !note) fail(`${at}.cells[${n}]`, 'partly needs a note: what is there and what is missing')
+        return mark
+      })
+    })
+    const ahead = (row, own) => own ? row[0] === 'yes' && row.slice(1).some((m) => m !== 'yes') : row[0] !== 'yes' && row.slice(1).includes('yes')
+    if (rivals.length && !(marks.some((m) => ahead(m, true)) && marks.some((m) => ahead(m, false)))) fail('alternatives.features', 'show both where the project is ahead and what it lacks but others have')
+  }
+  for (const key of ['checked', 'skipped']) text(`scope.${key}`, report.scope?.[key], 170)
+  return errors
+}
+
+const data = JSON.parse(document.getElementById('data').textContent), { facts } = data, groups = GROUPS
+const labels = LABELS[data.report.lang] ?? data.labels
+const errors = validate(data.report, facts, labels)
+if (errors.length) {
+  // An incomplete report is not shown: the page lists what the agent has to correct.
+  const list = document.createElement('ul'), title = document.createElement('h2'), box = document.createElement('div')
+  title.textContent = 'The report is incomplete'; box.className = 'faults'
+  const hint = document.createElement('p'); hint.textContent = 'Give this list to the agent that prepared the report so it can correct the data and rebuild the page.'
+  for (const error of errors) { const row = document.createElement('li'); row.textContent = error; list.append(row) }
+  box.append(title, hint, list); document.body.replaceChildren(box)
+  return
+}
+const report = tidy(data.report)
+const locale = report.lang === 'en' ? 'en-GB' : report.lang
+document.documentElement.lang = report.lang
+const T = labels
+document.title = `${facts.repo.name} — ${T.title}`
+
+// Link patterns come from the facts, so any hosting service works the same way.
+const linkTo = (pattern, path) => pattern.replace('{path}', () => path.split('/').map(encodeURIComponent).join('/'))
+const fileUrl = (path) => linkTo(facts.links.file, path), folderUrl = (path) => linkTo(facts.links.folder, path), pages = facts.links
+// Report text reaches the page only through textContent.
+const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids.filter((k) => k != null)); return n }
+const link = (href, text) => { const a = el('a', '', text); if (/^https:\/\//.test(href)) a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a }
+const date = (v) => new Date(v).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).replace(' г.', '')
+const grade = (g, label = T.grades[g]) => el('span', `grade ${g}`, label)
+const deck = document.getElementById('deck'), slides = []
+const page = (id, title, cls, ...kids) => { const s = el('section', `slide ${cls}`, el('div', 'inner', ...kids)); s.id = `s-${id}`; s.setAttribute('aria-label', title); s.tabIndex = -1; deck.append(s); return s }
+const add = (id, title, ...rest) => slides.push({ id, title, node: page(id, title, ...rest) })
+
+function proof(items) {
+  const rows = items.map((e) => {
+    if (e.path) {
+      const [a, b] = (e.lines || '').split('-')
+      const href = fileUrl(e.path) + (a && facts.links.lines ? facts.links.lines.replace('{from}', a).replace('{to}', b || a) : '')
+      return el('li', '', link(href, el('code', '', e.path + (e.lines ? `:${e.lines}` : ''))))
+    }
+    return el('li', '', e.url ? link(e.url, e.title) : el('span', '', ...rich(e.check)))
+  })
+  return el('ul', 'proof', ...rows)
+}
+const col = (cls, title, rows) => el('div', `col box ${cls}`, el('h3', '', title), rows.length ? el('ul', '', ...rows.map((r) => el('li', '', r))) : el('p', 'none', T.none))
+const sevTone = { high: 'bad', medium: 'issues', low: 'minor' }
+const sev = (s) => el('span', `grade ${sevTone[s]}`, T.sev[s])
+// In report text a `name` in backticks is shown as code, the rest is plain text.
+const rich = (s) => s.split('`').map((part, i) => i % 2 ? el('code', '', part) : part)
+const cell = (title, value, cls = '') => value ? el('div', `cell box ${cls}`, el('h5', '', title), el('p', '', ...rich(value))) : null
+const sources = (items) => el('div', 'sources', el('h5', '', T.proof), proof(items))
+// One point: short labelled parts instead of a solid paragraph.
+const finding = (p, bad) => ({ key: p.text, label: rich(p.text), mark: p.severity ? sev(p.severity) : null, body: [
+  el('h4', '', ...rich(p.text)), p.inferred ? el('p', 'note', T.inferred) : null,
+  el('div', 'cells', cell(T.how, p.how, 'full'), cell(T.when, p.when), cell(bad ? T.impactBad : T.impactGood, p.impact, p.when ? '' : 'full')),
+  p.fix ? el('div', 'cells', cell(T.fix, p.fix, 'todo'), cell(T.workaround, p.workaround, 'todo')) : null, sources(p.evidence)] })
+// Points on the left, the open one on the right; on a narrow screen it opens under its row.
+const openers = {}
+function split(id, groups) {
+  const box = el('div', 'split'), items = []
+  const open = (n) => items.forEach((it, i) => { it.button.ariaExpanded = String(i === n); it.panel.hidden = i !== n })
+  for (const g of groups) {
+    box.append(el('h3', g.cls, g.title))
+    if (!g.items.length) box.append(el('p', 'none', T.none))
+    for (const it of g.items) {
+      const n = items.length, button = el('button', 'row', el('span', '', ...it.label), it.mark), panel = el('div', `panel ${g.cls}`, ...it.body)
+      button.onclick = () => { open(n); button.scrollIntoView({ block: 'nearest' }) }
+      items.push({ key: it.key, button, panel }); box.append(button, panel)
+    }
+  }
+  box.style.setProperty('--rows', groups.length + groups.filter((g) => !g.items.length).length + items.length)
+  openers[id] = (key) => open(Math.max(0, items.findIndex((it) => it.key === key)))
+  open(0)
+  return box
+}
+const order = ['high', 'medium', 'low'], ranked = (items) => [...items].sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity))
+// A short point with the icon of its direction.
+// A click opens the explanation and evidence underneath. One is open at a time.
+const brief = (p, key) => {
+  const from = p.direction ? byId[p.direction][key].find((f) => f.text === p.finding) : p
+  const b = el('button', 'brief', icon(p.icon || p.direction), el('span', '', ...rich(p.text)), el('small', '', ...rich(p.note)))
+  const more = el('div', 'brief-more', from.how ? el('p', '', ...rich(from.how)) : null, from.inferred ? el('p', 'note', T.inferred) : null, proof(from.evidence))
+  if (p.direction) { const to = el('button', 'to', `${T.moreIn} «${T.dir[p.direction]}» →`); to.onclick = () => go(p.direction, p.finding); more.append(to) }
+  const box = el('div', 'box brief-box', b, more), set = (open) => { b.ariaExpanded = String(open); more.hidden = !open }
+  b.onclick = () => { const open = more.hidden; for (const o of allBriefs) o(false); set(open) }
+  allBriefs.push(set); set(false)
+  return box
+}
+const allBriefs = []
+const briefs = (cls, title, items, key) => el('section', `briefs ${cls}`, el('h3', '', title), ...(items.length ? items.map((p) => brief(p, key)) : [el('p', 'none', T.none)]))
+const byId = Object.fromEntries(report.directions.map((d) => [d.id, d]))
+const groupOf = (id) => Object.keys(groups).find((g) => groups[g].includes(id))
+
+const ICONS = {
+  // audit directions
+  purpose: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z', 'M12 12h.01'],
+  design: ['M9 3h6v5H9z', 'M3 16h6v5H3z', 'M15 16h6v5h-6z', 'M12 8v4', 'M6 16v-4h12v4'],
+  code: ['M8 7l-5 5 5 5', 'M16 7l5 5-5 5', 'M13.5 4.5l-3 15'],
+  tests: ['M9.5 3v6L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3l-5-9V3', 'M8 3h8', 'M7.5 14.5h9'],
+  docs: ['M12 6.5C10 5 7 4.5 3.5 4.5v14c3.500 0 6.500.500 8.500 2 2-1.500 5-2 8.500-2v-14C17 4.500 14 5 12 6.500z', 'M12 6.500v14'],
+  delivery: ['M12 3l9 4.500-9 4.500-9-4.500z', 'M3 12l9 4.500 9-4.500', 'M3 16.500L12 21l9-4.500'],
+  security: ['M12 3l7.500 3v5.500c0 4.500-3 8-7.500 9.500-4.500-1.500-7.500-5-7.500-9.500V6z', 'M9 11.800l2.200 2.200 4-4.300'],
+  dependencies: ['M9 3.500h6v5H9z', 'M3 15.500h6v5H3z', 'M15 15.500h6v5h-6z', 'M12 8.500V12', 'M6 15.500V12h12v3.500'],
+  maintenance: ['M20 11a8 8 0 0 0-14.500-3.500L4 9', 'M4 4.500V9h4.500', 'M4 13a8 8 0 0 0 14.500 3.500L20 15', 'M20 19.500V15h-4.500'],
+  community: ['M9 5a3.200 3.200 0 1 0 0 6.400A3.200 3.200 0 0 0 9 5z', 'M3 19.500c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500', 'M16 5.300a3.200 3.200 0 0 1 0 5.800', 'M17.500 14.300c2.200.700 3.500 2.600 3.500 5.200'],
+  // features
+  flow: ['M3 9.500h5v5H3z', 'M16 4h5v5h-5z', 'M16 15h5v5h-5z', 'M8 12h4', 'M16 6.500h-2a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2'],
+  chip: ['M7 7h10v10H7z', 'M10 3.500V7', 'M14 3.500V7', 'M10 17v3.500', 'M14 17v3.500', 'M3.500 10H7', 'M3.500 14H7', 'M17 10h3.500', 'M17 14h3.500'],
+  agent: ['M5 8.500h14v10.500H5z', 'M12 8.500V5', 'M12 5h.01', 'M9.500 13h.01', 'M14.500 13h.01', 'M9.500 16h5', 'M2.500 12.500v3', 'M21.500 12.500v3'],
+  history: ['M4 12a8 8 0 1 0 2.500-5.800L4 8.500', 'M4 4v4.500h4.500', 'M12 8v4.500l3 1.800'],
+  plug: ['M9 3v5', 'M15 3v5', 'M6.500 8h11v3.500a5.500 5.500 0 0 1-11 0z', 'M12 17v4'],
+  data: ['M4.500 6c0-1.700 3.400-3 7.500-3s7.500 1.300 7.500 3-3.400 3-7.500 3-7.500-1.300-7.500-3z', 'M4.500 6v12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6', 'M4.500 12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3'],
+  speed: ['M4.500 18a9 9 0 1 1 15 0', 'M12 14l4-5', 'M12 14h.01'],
+  screen: ['M3 4.500h18v12H3z', 'M8.500 20.500h7', 'M12 16.500v4'],
+  search: ['M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13z', 'M15.300 15.300L20.500 20.500'],
+  cloud: ['M7 18.500a4.500 4.500 0 0 1-.500-9 6 6 0 0 1 11.500 1.500 3.800 3.800 0 0 1-.500 7.500z'],
+  tool: ['M14.500 6.500a4 4 0 0 1 5-3l-2.700 2.700 1 1 2.700-2.700a4 4 0 0 1-5.300 5L7 17.700a1.800 1.800 0 0 1-2.600-2.600L12.600 7'],
+  help: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M9.300 9.500a2.700 2.700 0 1 1 3.700 2.500c-.700.300-1 .800-1 1.500v.300', 'M12 16.800h.01'],
+  bulb: ['M9 17.500h6', 'M10 20.500h4', 'M8.500 14.500a6 6 0 1 1 7 0c-.500.400-.800 1-.800 1.600V17.500H9.300v-1.400c0-.600-.300-1.200-.800-1.600z'],
+  pen: ['M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8.500 19z', 'M14.500 6l3.500 3.500'],
+  play: ['M7 4.500v15l12-7.500z'],
+  // repository facts
+  check: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M8 12.3l2.800 2.800L16 9.500'],
+  download: ['M12 3.500v11', 'M7.500 10.500L12 15l4.500-4.500', 'M4 16.500V20h16v-3.500'],
+  files: ['M8 3.500h7l4 4V17H8z', 'M15 3.500V8h4', 'M5 7.500v13h10.500'],
+  star: ['M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z'],
+  fork: ['M6 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', 'M18 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', 'M12 15.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', 'M6 8.5V10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8.5', 'M12 12v3.5'],
+  issue: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 10.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z'],
+  pull: ['M6 8.5v7', 'M6 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', 'M6 15.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', 'M18 15.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', 'M18 15.5V9a3 3 0 0 0-3-3h-3', 'M14.5 3.5L12 6l2.5 2.5'],
+  tag: ['M3.5 4.5v7l9 9 8-8-9-9h-7z', 'M8 8h.01'],
+  key: ['M8 11.500a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'M10.900 12.600L19.500 4', 'M16 7.500l3 3', 'M13.500 10l2 2'],
+  license: ['M12 4v16', 'M8 20h8', 'M5 7h14', 'M5 7l-2.5 6.5a2.7 2.7 0 0 0 5 0z', 'M19 7l-2.5 6.5a2.7 2.7 0 0 0 5 0z'],
+  calendar: ['M4 6h16v14H4z', 'M4 10.5h16', 'M8.5 3.5V7', 'M15.5 3.5V7'],
+  box: ['M12 3l8 4.5v9L12 21l-8-4.5v-9z', 'M4 7.5l8 4.5 8-4.5', 'M12 12v9'],
+  flag: ['M5 21V4', 'M5 4.5h12.5l-2.5 4 2.5 4H5'],
+  commit: ['M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'M2.5 12H8', 'M16 12h5.5'],
+}
+ICONS.people = ICONS.community; ICONS.shield = ICONS.security
+function icon(name) {
+  const make = (tag, attrs) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n }
+  const svg = make('svg', { viewBox: '0 0 24 24', class: `icon icon-${name}`, 'aria-hidden': 'true' })
+  svg.append(...ICONS[name].map((d) => make('path', { d }))); return svg
+}
+// Fact block: icon, value, label. The whole block opens the matching source page.
+function fact(name, title, value, href, note) {
+  const a = href ? link(href, value) : value
+  if (href) a.title = T.source
+  return el('div', `box fact${href ? ' open' : ''}`, icon(name), el('dd', '', a, note ? el('small', '', ' (', note, ')') : null), el('dt', '', title))
+}
+const ageDays = (new Date(facts.collectedAt) - new Date(facts.repo.createdAt)) / 864e5
+const span = (days) => { const [unit, value] = days < 60 ? ['day', days] : days < 730 ? ['month', days / 30.44] : ['year', days / 365.25]
+  return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long', maximumFractionDigits: 0 }).format(Math.floor(value)) }
+const age = span(ageDays)
+const latest = facts.releases?.latest || [], version = latest.find((r) => !r.isPrerelease) || latest[0]
+// A milestone counts as the next version only if its title has a version number.
+const planned = (facts.milestones || []).find((m) => /\d+\.\d+|^v?\d+$/i.test(m.title))
+const num = (v) => v == null ? T.noData : typeof v === 'number' ? v.toLocaleString(locale) : v
+const count = (a, x, y) => a ? `${num(a[x])} / ${num(a[y])}` : T.noData
+const licenseFile = report.terms.path
+add('cover', T.cover, 'cover', el('p', 'group', report.mode === 'quick' ? T.quick : T.full), el('h1', '', facts.repo.name), el('p', 'lead', ...rich(report.headline)),
+  el('dl', planned ? 'stats five' : 'stats',
+    fact('star', T.stars, num(facts.popularity?.stars), facts.repo.url),
+    fact('fork', T.forks, num(facts.popularity?.forks), pages.forks),
+    fact('license', T.license, report.license, licenseFile && fileUrl(licenseFile)),
+    fact('issue', T.open, count(facts.issues, 'open', 'closed'), pages.issues),
+    fact('pull', T.prs, count(facts.issues, 'openPRs', 'mergedPRs'), pages.pulls),
+    fact('tag', T.releases, num(facts.releases?.total), pages.releases),
+    fact('calendar', T.age, age, pages.commits),
+    fact('box', T.version, version ? version.tagName : facts.releases ? T.noVersion : T.noData, version && pages.releases),
+    planned ? fact('flag', T.planned, planned.title, planned.url, `${planned.dueOn ? `${date(planned.dueOn)}, ` : ''}${T.done} ${planned.progress}%`) : null,
+    fact('commit', T.commit, facts.repo.commit.slice(0, 7), folderUrl(''), date(facts.repo.commitDate))),
+  el('div', 'audited', el('div', '', ...T.caveats.map((c) => el('p', '', c))), el('p', '', `${T.audited} ${date(facts.collectedAt)}`)))
+
+const all = ranked(report.directions.flatMap((d) => d.weaknesses.map((w) => ({ ...w, direction: d.id }))))
+const { files: F, activity: A, releases: R, issues: I, people: P, ci } = facts
+const files = (n) => n == null ? null : `${num(n)} ${T.filesShort}`
+add('numbers', T.numbers, '', el('p', 'group', T.overview), el('h2', '', T.numbers),
+  el('dl', 'stats numbers',
+    F?.lines ? fact('code', T.loc, num(F.lines.source), null, files(F.sourceFiles)) : null,
+    F?.lines ? fact('tests', T.testLoc, num(F.lines.tests), null, files(F.testFiles)) : null,
+    ci ? fact('check', T.ciChecks, num(ci.checksOnCommit)) : null,
+    fact('files', T.files, num(F?.total), null, F?.buildFiles ? `${T.build} ${num(F.buildFiles)}` : null),
+    fact('commit', T.commits, num(A?.commitsTotal)),
+    fact('tag', T.releases, num(R?.total)),
+    fact('community', T.people, P ? `${num(P.contributorsListed)}${P.listIsPartial ? '+' : ''} / ${P.topShare[0]?.share || T.noData}` : T.noData),
+    fact('issue', T.open, count(I, 'open', 'closed')),
+    fact('pull', T.prs, count(I, 'openPRs', 'mergedPRs')),
+    report.downloads ? fact('download', [T[report.downloads.kind], report.downloads.period].filter(Boolean).join(' '), num(report.downloads.count), null, link(report.downloads.url, report.downloads.channel)) : null),
+  activity(facts.weekly), languages(facts.languages))
+
+// Commits and stars by week in one plot, each line scaled to its own maximum: commits on the left axis, stars on the right.
+function activity(W) {
+  const rows = [['commits', T.weekCommits, W?.commits], ['stars', T.weekStars, W?.stars]].filter(([, , v]) => v)
+  if (!rows.length) return null
+  const n = rows[0][2].length, start = Date.parse(W.firstWeek), day = 864e5
+  const at = (i) => new Date(start + i * 7 * day), short = (d) => d.toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  const tags = Array.from({ length: n }, () => [])
+  for (const r of W.releases || []) tags[Math.floor((Date.parse(r.date) - start) / day / 7)]?.push(r.tag)
+  const total = (v) => v.reduce((sum, x) => sum + x, 0)
+  const tip = el('div', 'tip'), holder = el('div'), marked = tags.some((t) => t.length)
+  tip.hidden = true
+  const key = (cls, text) => el('small', '', el('i', cls), text)
+  const box = el('div', 'box plot', el('h3', '', T.activity, ...rows.map(([name, title, v]) => key(`key ${name}`, `${title}: ${num(total(v))}`)), marked ? key('dot mark', T.release) : null), holder, tip)
+  const draw = () => {
+    const w = holder.clientWidth
+    if (!w) return
+    // values from ten thousand are shown with a word ("19 тыс.") and need wider margins
+    const side = rows.some(([, , v]) => Math.max(...v) >= 1e4) ? 72 : 46, top = 12, base = 172, h = base + 32, slot = (w - 2 * side) / Math.max(n - 1, 1), X = (i) => side + slot * i
+    const make = (tag, attrs, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e }
+    const svg = make('svg', { viewBox: `0 0 ${w} ${h}`, height: h, role: 'img', 'aria-label': rows.map(([, title, v]) => `${title}: ${num(total(v))}`).join('; ') })
+    const compact = (v) => new Intl.NumberFormat(locale, { notation: v >= 1e4 ? 'compact' : 'standard' }).format(v)
+    for (const part of [0, .5, 1]) svg.append(make('line', { x1: side, x2: w - side, y1: base - part * (base - top), y2: base - part * (base - top), class: 'rule' }))
+    for (let i = 0; i < n; i++) svg.append(make('line', { x1: X(i), x2: X(i), y1: base, y2: base + 4, class: 'rule' }))
+    const heights = rows.map(([name, , values]) => {
+      const peak = Math.max(...values, 1), y = (v) => base - v / peak * (base - top), right = name === 'stars'
+      for (const v of peak % 2 ? [0, peak] : [0, peak / 2, peak]) svg.append(make('text', { x: right ? w - side + 16 : side - 16, y: y(v) + 4, 'text-anchor': right ? 'start' : 'end' }, compact(v)), make('line', { x1: right ? w - side + 5 : side - 11, x2: right ? w - side + 11 : side - 5, y1: y(v), y2: y(v), class: `line ${name}` }))
+      svg.append(make('path', { class: `line ${name}`, d: values.map((v, i) => `${i ? 'L' : 'M'}${X(i)} ${y(v)}`).join('') }))
+      return values.map(y)
+    })
+    tags.forEach((t, i) => { if (t.length) svg.append(make('circle', { class: 'mark', cx: X(i), cy: heights[0][i], r: 5 })) })
+    // month labels: as many as fit without overlap
+    let edge = at(0).getUTCMonth() !== at(Math.min(n - 1, Math.floor(76 / slot))).getUTCMonth() ? side + 1 : -Infinity
+    for (let i = 0; i < n; i++) {
+      const x = X(i), month = at(i).getUTCMonth()
+      if ((i && at(i - 1).getUTCMonth() === month) || x < edge || x > w - 36) continue
+      svg.append(make('text', { x, y: h - 6 }, at(i).toLocaleDateString(locale, { month: 'short', timeZone: 'UTC' }) + (month === 0 ? ` ${at(i).getUTCFullYear()}` : ''))); edge = x + 76
+    }
+    const cross = make('line', { y1: 0, y2: base, class: 'cross' }); cross.style.display = 'none'; svg.append(cross)
+    for (let i = 0; i < n; i++) {
+      const band = make('rect', { class: 'band', x: X(i) - slot / 2, y: 0, width: slot, height: base })
+      band.onpointerenter = () => {
+        tip.replaceChildren(el('b', '', `${short(at(i))} – ${short(new Date(+at(i) + 6 * day))}`), ...rows.map(([, title, v]) => el('div', '', `${title}: ${num(v[i])}`)), tags[i].length ? el('div', '', `${T.release[0].toUpperCase()}${T.release.slice(1)}: ${tags[i].join(', ')}`) : '')
+        tip.hidden = false
+        const x = holder.offsetLeft + X(i)
+        tip.style.left = `${x + 14 + tip.offsetWidth > box.clientWidth ? Math.max(4, x - 14 - tip.offsetWidth) : x + 14}px`; tip.style.top = `${holder.offsetTop + 16}px`; cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.style.display = ''
+      }
+      svg.append(band)
+    }
+    svg.onpointerleave = () => { tip.hidden = true; cross.style.display = 'none' }
+    tip.hidden = true; holder.replaceChildren(svg)
+  }
+  new ResizeObserver(draw).observe(holder)
+  return box
+}
+// One bar of shares; everything after the fifth language goes to "Other".
+function languages(byLanguage) {
+  const sorted = Object.entries(byLanguage || {}).filter(([, v]) => v).sort((a, b) => b[1] - a[1]), sum = sorted.reduce((s, [, v]) => s + v, 0)
+  if (!sum) return null
+  const rest = sorted.slice(5).reduce((s, [, v]) => s + v, 0)
+  const items = [...sorted.slice(0, 5).map(([k, v], i) => [k, v, `var(--c${i + 1})`]), ...(rest ? [[T.other, rest, 'var(--c0)']] : [])]
+  const percent = (v) => v / sum < .01 ? '<1%' : v < sum && v / sum > .99 ? '>99%' : `${Math.round(v / sum * 100)}%`
+  const paint = (n, c, v) => { n.style.setProperty('--c', c); if (v) n.style.setProperty('--part', v / sum); return n }
+  return el('div', 'box langs', el('h3', '', T.langs), el('div', 'strip', ...items.map(([k, v, c]) => { const n = paint(el('i'), c, v); n.title = `${k}: ${percent(v)}`; return n })),
+    el('ul', '', ...items.map(([k, v, c]) => el('li', '', paint(el('i', 'dot'), c), k, el('span', '', percent(v))))))
+}
+
+const story = (a) => [
+  el('div', 'features', ...[['help', 'problem'], ['bulb', 'solution'], ['flag', 'result']].map(([name, k]) => el('div', 'box feature', icon(name), el('b', '', T[k]), el('p', '', ...rich(a[k]))))),
+  !a.usage.length ? null : el('div', 'box chart', el('h3', '', T.usage), diagram(a.usage))]
+add('purpose', T.purpose, '', el('p', 'group', T.overview), el('h2', '', T.purpose), ...story(report.about))
+
+add('fit', T.fit, '', el('p', 'group', T.overview), el('h2', '', T.fit),
+  el('div', 'features', ...report.features.map((f) => el('div', 'box feature', icon(f.icon), el('b', '', ...rich(f.text)), el('p', '', ...rich(f.note))))),
+  el('div', 'cols', ...[['yes', T.fitYes], ['no', T.fitNo]].map(([k, title]) => el('div', `col box fit-${k}`, el('h3', '', title), el('ul', '', ...report.fit[k].map((v) => el('li', '', ...rich(v))))))),
+  report.trial.length ? el('div', 'box trial', el('h3', '', T.trial), el('ol', '', ...report.trial.map((v) => el('li', '', el('span', '', ...rich(v)))))) : null)
+
+// Flow chart: step cards in normal layout, arrows drawn on top from their real positions.
+// Comparison table: the audited project's column is highlighted, every mark is also given in words.
+function versus({ name, projects, features }) {
+  const sign = { yes: '✓', partly: '±', no: '–', unknown: '?' }
+  const head = (tag, ...kids) => { const th = el('th', '', ...kids); th.scope = tag; return th }
+  const stars = (n) => n === undefined ? '' : el('small', '', `★ ${num(n)}`)
+  const cell = (c, i) => { const [mark, ...note] = c.split(': '); return el('td', `${mark}${i ? '' : ' own'}`, el('b', '', el('i', '', sign[mark]), T.marks[mark]), note.length ? el('small', '', note.join(': ')) : '') }
+  const own = head('col', el('b', '', name), stars(facts.popularity?.stars), el('small', '', T.thisOne)); own.className = 'own'
+  const box = el('div', 'versus', el('table', '', el('thead', '', el('tr', '', head('col', T.feature), own, ...projects.map((p) => head('col', link(p.url, p.name), stars(p.stars), el('small', '', p.about))))),
+    el('tbody', '', ...features.map((f) => el('tr', '', head('row', f.text), ...f.cells.map(cell))))))
+  box.tabIndex = 0; box.role = 'region'; box.ariaLabel = T.compare
+  return [box, el('p', 'note', T.markNote), el('div', 'level', el('h3', '', T.choose), el('div', 'features choices', ...projects.map((p) => el('div', 'box', el('b', '', p.name), el('p', '', ...rich(p.choose)), proof(p.evidence)))))]
+}
+function diagram(steps) {
+  const tags = [...new Set(steps.map((s) => s.tag).filter(Boolean))]
+  const cards = steps.map((s, i) => el('li', `step ${s.mode || `tone${tags.indexOf(s.tag) + 1}`}`, el('span', 'badge', icon(s.icon)), el('b', '', `${i + 1}. `, ...rich(s.text)), el('small', '', ...rich(s.note)),
+    s.tag || s.mode ? el('span', 'mark-tag', s.tag || T.delivery.modes[s.mode]) : el('span'), s.back ? el('small', 'again', `↩ ${s.back.to}: ${s.back.text}`) : null))
+  const list = el('ol', '', ...cards), wires = el('div', 'wires'), label = el('small', 'loop'), from = steps.findIndex((s) => s.back), box = el('div', `diagram${from < 0 ? '' : ' looped'}`, wires, list, label)
+  wires.ariaHidden = label.ariaHidden = 'true'
+  if (from >= 0) label.textContent = steps[from].back.text
+  const draw = () => {
+    const o = box.getBoundingClientRect()
+    if (!o.width) return
+    const make = (tag, attrs) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n }
+    const svg = make('svg', { viewBox: `0 0 ${o.width} ${o.height}`, width: o.width, height: o.height })
+    const at = cards.map((c) => { const b = c.getBoundingClientRect(); return { l: b.left - o.left, r: b.right - o.left, t: b.top - o.top, b: b.bottom - o.top, x: (b.left + b.right) / 2 - o.left } })
+    const row = at.length < 2 || at[1].l > at[0].r, head = (x, y, dx, dy) => svg.append(make('path', { class: 'tip-end', d: `M${x} ${y}l${-7 * dx - 4.5 * dy} ${-7 * dy - 4.5 * dx}l${9 * dy} ${9 * dx}z` }))
+    at.slice(1).forEach((b, i) => {
+      const a = at[i], y = a.t + 34
+      if (row) { svg.append(make('path', { d: `M${a.r + 3} ${y}H${b.l - 9}` })); head(b.l - 3, y, 1, 0) }
+      else { svg.append(make('path', { d: `M${a.x} ${a.b + 3}V${b.t - 9}` })); head(a.x, b.t - 3, 0, 1) }
+    })
+    if (from >= 0 && row) {
+      const a = at[from], b = at[steps[from].back.to - 1], y = a.b + 28
+      svg.append(make('path', { class: 'dash', d: `M${a.x} ${a.b + 3}V${y - 10}q0 10 -10 10H${b.x + 10}q-10 0 -10 -10V${b.b + 9}` })); head(b.x, b.b + 3, 0, -1)
+      label.style.left = `${(a.x + b.x) / 2}px`; label.style.top = `${y + 6}px`
+    }
+    box.classList.toggle('column', !row); wires.replaceChildren(svg)
+  }
+  new ResizeObserver(draw).observe(box)
+  return box
+}
+// Structure diagram: parts in rows, links on top. A click highlights a part's links and opens its description.
+function blueprint({ parts, links }) {
+  const cards = new Map(), detail = el('div', 'box detail'), wires = el('div', 'wires'), rows = el('div', 'tiers')
+  let chosen = null
+  const near = (id) => links.filter((l) => l.from === id || l.to === id), name = (id) => parts.find((p) => p.id === id).name
+  for (const n of [1, 2, 3, 4]) {
+    const row = parts.filter((p) => p.row === n)
+    if (row.length) rows.append(el('div', 'tier', ...row.map((p) => {
+      const b = el('button', `part${p.external ? ' external' : ''}`, icon(p.icon), el('b', '', p.name), el('small', '', ...rich(p.role)))
+      b.onclick = () => { chosen = chosen === p.id ? null : p.id; draw() }
+      cards.set(p.id, b); return b
+    })))
+  }
+  const box = el('div', 'blueprint', wires, rows), wrap = el('div', '', box, detail)
+  const describe = () => {
+    const p = parts.find((x) => x.id === chosen)
+    if (!p) return detail.replaceChildren(el('p', 'none', T.pickPart), parts.some((x) => x.external) ? el('p', 'none', el('i', 'outside'), T.outside) : '')
+    detail.replaceChildren(el('h3', '', p.name), el('p', '', ...rich(p.details)),
+      near(p.id).length ? el('ul', '', ...near(p.id).map((l) => el('li', '', `${name(l.from)} `, el('span', '', `— ${l.text} →`), ` ${name(l.to)}`))) : '',
+      p.path ? el('p', '', link(folderUrl(p.path), el('code', '', p.path))) : el('p', 'none', T.outside))
+  }
+  const draw = () => {
+    describe()
+    const linked = new Set(near(chosen).flatMap((l) => [l.from, l.to]))
+    for (const [id, b] of cards) { b.ariaPressed = String(id === chosen); b.classList.toggle('dim', !!chosen && id !== chosen && !linked.has(id)) }
+    const o = box.getBoundingClientRect(), column = innerWidth <= 900
+    if (!o.width) return
+    // On a narrow screen there are no arrows and the description opens right under the chosen part.
+    if (column && chosen) cards.get(chosen).after(detail); else wrap.append(detail)
+    if (column) return wires.replaceChildren()
+    const make = (tag, attrs, value) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (value) n.textContent = value; return n }
+    const svg = make('svg', { viewBox: `0 0 ${o.width} ${o.height}`, width: o.width, height: o.height }), labels = [], names = make('g', {})
+    const rect = (id) => { const b = cards.get(id).getBoundingClientRect(); return { l: b.left - o.left, r: b.right - o.left, t: b.top - o.top, b: b.bottom - o.top, x: (b.left + b.right) / 2 - o.left, y: (b.top + b.bottom) / 2 - o.top } }
+    const part = (id) => parts.find((p) => p.id === id), place = new Map([...cards.keys()].map((id) => [id, rect(id)]))
+    // Exit points on one side of a card follow the order of its neighbours so lines do not merge.
+    const port = (id, other) => {
+      const down = part(other).row > part(id).row, a = place.get(id)
+      const side = near(id).map((l) => l.from === id ? l.to : l.from).filter((x) => part(x).row !== part(id).row && (part(x).row > part(id).row) === down).sort((p, q) => place.get(p).x - place.get(q).x)
+      return [a.l + (a.r - a.l) * (side.indexOf(other) + 1) / (side.length + 1), down ? a.b : a.t, down ? 1 : -1]
+    }
+    for (const l of links) {
+      const on = chosen && (l.from === chosen || l.to === chosen), g = make('g', { class: chosen ? on ? 'on' : 'off' : '' })
+      const flat = part(l.from).row === part(l.to).row, point = {}
+      let d, tip
+      if (flat) {
+        const a = place.get(l.from), b = place.get(l.to), s = b.x > a.x ? 1 : -1, x1 = s > 0 ? a.r : a.l, x2 = s > 0 ? b.l : b.r
+        d = `M${x1} ${a.y}H${x2 - 8 * s}`; tip = `M${x2 - 2 * s} ${a.y}l${-8 * s} -4.5v9z`; Object.assign(point, { at: () => [(x1 + x2) / 2, a.y - 10] })
+      } else {
+        const [x1, y1, s] = port(l.from, l.to), [x2, y2] = port(l.to, l.from), m = (y1 + y2) / 2, e = y2 - 9 * s
+        d = `M${x1} ${y1}C${x1} ${m} ${x2} ${m} ${x2} ${e}`; tip = `M${x2} ${y2 - 2 * s}l-4.5 ${-8 * s}h9z`
+        point.at = (t) => { const q = 1 - t; return [q ** 3 * x1 + 3 * q * q * t * x1 + 3 * q * t * t * x2 + t ** 3 * x2, q ** 3 * y1 + 3 * q * q * t * m + 3 * q * t * t * m + t ** 3 * e] }
+      }
+      g.append(make('path', { d }), make('path', { class: 'tip-end', d: tip })); svg.append(g)
+      // A label takes the first free spot on the line; if there is none, it shows when the part is selected.
+      const half = l.text.length * 3.5 + 6
+      const free = flat ? null : [.5, .38, .62, .28, .72].map(point.at).find(([x, y]) => (!chosen || on) && labels.every((q) => Math.abs(q.x - x) > q.half + half || Math.abs(q.y - y) > 17))
+      if (free) { labels.push({ x: free[0], y: free[1], half }); names.append(make('text', { x: free[0], y: free[1] + 4, 'text-anchor': 'middle', class: on ? 'on' : '' }, l.text)) }
+    }
+    svg.append(names); wires.replaceChildren(svg)
+  }
+  new ResizeObserver(draw).observe(box)
+  return wrap
+}
+// Documentation summary: which questions it answers and where.
+function documentation({ languages, site, visuals, freshness, topics }) {
+  if (!topics.length) return []
+  const N = T.docs, sign = { yes: '✓', partly: '±', no: '–' }
+  const head = (tag, text) => { const th = el('th', '', text); th.scope = tag; return th }
+  const where = (p) => link(p.url || fileUrl(p.path), p.title)
+  return [el('dl', 'stats testing', fact('docs', N.languages, languages), site ? fact('cloud', N.site, N.open, site) : null, visuals ? fact('screen', N.visuals, visuals) : null),
+    el('div', 'level', el('h3', '', N.title), el('div', 'versus topics', el('table', '',
+      el('thead', '', el('tr', '', head('col', N.question), head('col', N.has), head('col', N.where))),
+      el('tbody', '', ...topics.map((t) => el('tr', '', head('row', t.text),
+        el('td', t.mark, el('b', '', el('i', '', sign[t.mark]), T.marks[t.mark]), t.note ? el('small', '', ...rich(t.note)) : null),
+        el('td', '', ...t.pages.map((p) => el('div', '', where(p)))))))))),
+    el('div', 'level', el('h3', '', N.fresh), el('p', '', ...rich(freshness)))]
+}
+// Who is behind the project and whether anyone else uses it.
+function trust({ makers, signals, popularity, ask }) {
+  const N = T.trust, head = (tag, text) => { const th = el('th', '', text); th.scope = tag; return th }
+  const links = (items) => el('ul', 'proof', ...items.map((l) => el('li', '', link(l.url, l.title))))
+  const card = (title, name, ...rest) => el('div', 'box', el('h5', '', title), el('b', '', name), ...rest)
+  return [el('div', 'level makers', card(N.makers, N.kinds[makers.kind], el('p', '', ...rich(makers.text)), links(makers.links)),
+    card(N.popularity, N.states[popularity.state], el('p', '', ...rich(popularity.note))),
+    el('div', 'box', el('h5', '', N.ask), ask.length ? links(ask) : el('p', '', N.nowhere))),
+  el('div', 'level', el('h3', '', N.title), el('div', 'versus topics uses expect', el('table', '',
+    el('thead', '', el('tr', '', head('col', N.sign), head('col', N.seen), head('col', N.says))),
+    el('tbody', '', ...signals.map((s) => el('tr', '', head('row', s.text), el('td', '', s.url ? link(s.url, s.value) : s.value),
+      el('td', { good: 'yes', unclear: 'condition', bad: 'no' }[s.mark], el('b', '', s.verdict), el('small', '', ...rich(s.note)))))))))]
+}
+// What a user can count on. Numbers come from the facts, state and expectations from the report.
+function upkeep({ state, expect, plans }) {
+  const N = T.upkeep, days = (a, b) => (new Date(b) - new Date(a)) / 864e5, short = (d) => d < 1 ? N.today : span(d)
+  const dates = (facts.weekly?.releases || []).map((r) => r.date).sort(), gaps = dates.slice(1).map((d, i) => days(dates[i], d)).sort((a, b) => a - b), mid = gaps.length >> 1
+  const gap = gaps.length > 1 ? gaps.length % 2 ? gaps[mid] : (gaps[mid - 1] + gaps[mid]) / 2 : null
+  const recent = P?.last100Commits || [], made = recent.reduce((sum, c) => sum + c.count, 0), only = A ? Math.min(100, A.commitsTotal) : made
+  const reply = !I ? T.noData : !I.recentSample ? N.noIssues : `${I.answeredInSample} ${N.of} ${I.recentSample}`
+  // How many got a reply matters more than how fast: a quick reply to a few hides the rest.
+  const speed = I?.recentSample && I.medianDaysToFirstReply != null ? short(I.medianDaysToFirstReply) : ''
+  const head = (tag, text) => { const th = el('th', '', text); th.scope = tag; return th }
+  return [el('dl', 'stats testing upkeep', fact('flag', N.state, N.states[state]), fact('calendar', N.last, short(days(facts.repo.commitDate, facts.collectedAt)), pages.commits),
+    gap != null ? fact('tag', N.gap, short(gap), pages.releases) : fact('tag', N.lastRelease, version?.publishedAt ? date(version.publishedAt) : facts.releases ? T.noVersion : T.noData),
+    fact('issue', N.reply, reply, pages.issues, speed ? `${N.usually} ${speed[0].toLowerCase()}${speed.slice(1)}` : null),
+    made ? fact('community', N.top, `${Math.round(recent[0].count / only * 100)}%`, null, `${recent[0].count} ${N.of} ${only}`) : null),
+  el('div', 'level', el('h3', '', N.title), el('div', 'versus topics uses expect', el('table', '',
+    el('thead', '', el('tr', '', head('col', N.case), head('col', N.answer), head('col', N.why))),
+    el('tbody', '', ...expect.map((e) => el('tr', '', head('row', e.text), el('td', { good: 'yes', unclear: 'condition', bad: 'no' }[e.mark], el('b', '', e.answer)), el('td', '', ...rich(e.note)))))))),
+  plans ? el('div', 'level', el('h3', '', N.plans), el('p', '', ...rich(plans.text), ' ', link(plans.url || fileUrl(plans.path), N.source))) : null].filter(Boolean)
+}
+// Terms of use: what is allowed and what it takes.
+function terms({ kind, paid, uses, included, path }) {
+  const N = T.terms, blob = (p) => fileUrl(p)
+  const head = (tag, text) => { const th = el('th', '', text); th.scope = tag; return th }
+  return [el('dl', 'stats testing', fact('license', T.license, report.license, path && blob(path)), fact('help', N.kind, N.kinds[kind]), fact('tag', N.paid, N.pay[paid.mark], paid.url, paid.note)),
+    el('div', 'level', el('h3', '', N.title), el('div', 'versus topics uses', el('table', '',
+      el('thead', '', el('tr', '', head('col', N.want), head('col', N.can), head('col', N.cond))),
+      el('tbody', '', ...uses.map((u) => el('tr', '', head('row', u.text), el('td', u.mark, el('b', '', N.marks[u.mark])), el('td', '', ...rich(u.note || N.free))))))), el('p', 'note', N.legal)),
+    included.length ? el('div', 'level', el('h3', '', N.included), el('div', 'grid two choices', ...included.map((p) => el('div', 'box', el('b', '', link(p.url || blob(p.path), p.name), `: ${p.license}`), el('p', '', ...rich(p.note)))))) : null].filter(Boolean)
+}
+// What the project relies on and what happens without it. Lock files and update bots come from the facts.
+function reliance({ direct, vulnerabilities: v, pillars }) {
+  const N = T.reliance, blob = (p) => p && fileUrl(p)
+  const head = (tag, text) => { const th = el('th', '', text); th.scope = tag; return th }
+  const used = pillars.flatMap((p) => p.parts), rest = direct ? direct.count - used.length : 0
+  const lock = F?.lockfiles?.[0], bot = F?.automation?.find((p) => /dependabot|renovate/i.test(p))
+  return [direct ? el('dl', 'stats testing', fact('box', N.direct, num(direct.count), blob(direct.path)),
+    fact('shield', N.vulns, v.status === 'found' ? num(v.count) : N[v.status], v.url),
+    // With no dependencies there are no versions to pin or update.
+    ...(F && direct.count ? [fact('docs', N.lock, lock ? N.locked : N.unlocked, blob(lock)), fact('maintenance', N.updates, bot ? N.on : N.off, blob(bot))] : [])) : null,
+  direct && v.note ? el('div', 'level', el('h3', '', N.about), el('p', '', ...rich(v.note))) : null,
+  pillars.length ? el('div', 'level', el('h3', '', N.title), el('div', `versus topics pillars${used.length ? ' wide' : ''}`, el('table', '',
+    el('thead', '', el('tr', '', head('col', N.pillar), used.length ? head('col', N.parts) : null, head('col', N.role), head('col', N.loss))),
+    el('tbody', '', ...pillars.map((p) => { const name = head('row', p.url ? '' : p.name); if (p.url) name.append(link(p.url, p.name))
+      return el('tr', '', name, used.length ? el('td', '', p.parts.length ? el('div', 'parts', ...p.parts.map((n) => el('code', '', n))) : el('small', '', N.own)) : null, el('td', '', ...rich(p.role)), el('td', p.impact, el('b', '', N.impact[p.impact]), el('small', '', ...rich(p.note)))) })))), rest > 0 ? el('p', 'note', `${N.rest}: ${num(rest)}, `, link(blob(direct.path), N.all)) : null) : null].filter(Boolean)
+}
+// Main security checks: a tile with a finding leads to its details.
+const SAFETY = { autorun: 'play', remote: 'download', sending: 'cloud', secrets: 'key', hidden: 'search', agent: 'agent', rights: 'security', honesty: 'people' }
+const safetyTone = { clean: 'good', attention: 'issues', danger: 'bad', unknown: 'unverified' }
+const safety = ({ checks }) => el('div', 'level', el('h3', '', T.safety.title), el('div', 'safety', ...Object.keys(SAFETY).flatMap((id) => checks.filter((c) => c.id === id)).map((c) => {
+  const n = el(c.finding ? 'button' : 'div', `box check ${safetyTone[c.result]}`, icon(SAFETY[c.id]), el('b', '', T.safety[c.id]), grade(safetyTone[c.result], T.safety.results[c.result]), el('p', '', ...rich(c.note)), c.finding ? el('small', '', `${T.safety.more} →`) : null)
+  if (c.finding) n.onclick = () => go(c.direction || 'security', c.finding)
+  return n
+})), el('p', 'note', T.safety.read))
+// How a change reaches the user and which steps run on their own.
+function delivery({ channels, notes, build, steps }) {
+  if (!steps.length) return []
+  const N = T.delivery, source = (v) => v.url || (v.path && fileUrl(v.path))
+  return [el('dl', 'stats testing', fact('cloud', N.channels, channels.text, channels.url),
+    version ? fact('tag', T.version, version.tagName, pages.releases, date(version.publishedAt)) : null,
+    fact('docs', N.notes, T.marks[notes.mark], source(notes)), build ? fact('tool', N.build, T.marks[build.mark], source(build)) : null),
+  el('div', 'level', el('h3', '', N.title), diagram(steps))]
+}
+// Tests summary: CI numbers, open reports, kinds of tests and a rough view of coverage.
+function testing({ kinds, scope, results, coverage }) {
+  if (!kinds.length) return []
+  const N = T.testing, bad = Object.entries(ci?.outcomes || {}).reduce((sum, [k, v]) => sum + (/^(failure|timed_out|startup_failure)$/.test(k) ? v : 0), 0)
+  // If not every check outcome is known, the number of failed ones is unknown too.
+  const known = Object.values(ci?.outcomes || {}).reduce((sum, v) => sum + v, 0) === ci?.checksOnCommit
+  return [el('dl', 'stats testing', F?.testFiles == null ? null : fact('tests', N.files, num(F.testFiles), null, F?.lines?.tests ? `${num(F.lines.tests)} ${N.lines}` : null),
+    ci ? fact('check', N.ci, num(ci.checksOnCommit), ci.checksOnCommit ? pages.checks : null, ci.checksOnCommit && known ? `${N.failed}: ${num(bad)}` : null) : null,
+    results ? fact('flag', N.results, `${num(results.passed)} / ${num(results.failed)}`, results.url) : null,
+    coverage ? fact('chip', N.coverage, `${num(coverage.percent)}%`, coverage.url) : null),
+  el('div', 'level', el('h3', '', N.kinds), el('div', 'grid', ...kinds.map((k) => el('div', 'box', el('b', '', k.text), el('p', '', ...rich(k.note)))))),
+  el('div', 'level', el('h3', '', N.scope), el('p', '', ...rich(scope)), el('p', 'note', N.rough))]
+}
+for (const [g, ids] of Object.entries(groups)) {
+  if (g === 'product') {
+    if (report.architecture) { const A = report.architecture
+      add('architecture', T.arch, '', el('p', 'group', T.groups[g]), el('h2', '', T.arch), el('p', 'lead', ...rich(A.summary)), blueprint(A),
+        A.decisions.length ? el('div', 'level', el('h3', '', T.choices), el('div', 'grid two choices', ...A.decisions.map((d) => el('div', 'box', el('b', '', ...rich(d.text)), el('p', '', ...rich(d.effect)))))) : null) }
+  }
+  if (g === 'product' && report.alternatives) add('compare', T.compare, '', el('p', 'group', T.groups[g]), el('h2', '', T.compare), el('p', 'lead', ...rich(report.alternatives.summary)), ...(report.alternatives.projects.length ? versus(report.alternatives) : []))
+  if (g === 'product') add('main', T.main, '', el('p', 'group', T.groups[g]), el('h2', '', T.main), el('div', 'cols', briefs('plus', T.plus, report.strengths, 'strengths'), briefs('minus', T.minus, report.weaknesses, 'weaknesses')),
+    el('div', 'scope', ...[['checked', T.inScope], ['skipped', T.outScope]].map(([k, title]) => el('p', '', el('b', '', title), ' ', ...rich(report.scope[k])))))
+  // Weaknesses of all sections by severity.
+  if (g === 'product' && all.length) add('issues', T.issues, '', el('p', 'group', T.groups[g]), el('h2', '', T.issues), ...order.filter((level) => all.some((w) => w.severity === level)).map((level) => el('div', `level frame ${level}`, el('h3', '', T.notable[level]),
+    el('div', 'grid', ...all.filter((w) => w.severity === level).map((w) => { const b = el('button', 'box jump', el('span', '', el('b', '', `${w.text}: `), ...rich(w.why)), el('small', '', T.dir[w.direction])); b.onclick = () => go(w.direction, w.text); return b })))))
+  for (const id of ids) {
+    const d = byId[id]
+    if (!d) continue
+    add(id, T.dir[id], '', el('p', 'group', T.groups[g]), el('div', 'head', el('h2', '', T.dir[id]), grade(d.grade)), el('p', 'lead', ...rich(d.summary)), ...(id === 'tests' && report.testing ? testing(report.testing) : []), ...(id === 'docs' && report.documentation ? documentation(report.documentation) : []), ...(id === 'license' ? terms(report.terms) : []), ...(id === 'maintenance' ? upkeep(report.upkeep) : []), ...(id === 'community' && report.trust ? trust(report.trust) : []), ...(id === 'dependencies' && report.reliance ? reliance(report.reliance) : []), ...(id === 'security' ? [safety(report.safety)] : []), ...(id === 'delivery' && report.delivery ? delivery(report.delivery) : []),
+      split(id, [{ title: T.plus, cls: 'plus', items: d.strengths.map((p) => finding(p, false)) }, { title: T.minus, cls: 'minus', items: ranked(d.weaknesses).map((p) => finding(p, true)) }]),
+      d.unverified.length ? el('p', 'note open-note', `${T.openQuestions} ${d.unverified.map((v) => v.replaceAll('`', '')).join(' ')}`) : null)
+  }
+}
+
+// The map is a separate screen outside the page list. Only graded directions are coloured.
+const pageGroup = (id) => groupOf(id) || (['architecture', 'compare', 'main', 'issues'].includes(id) ? 'product' : 'overview')
+const tile = ({ id, title }) => {
+  const d = byId[id], b = el('button', `tile ${d?.grade || 'plain'}`, el('b', '', title), d?.grade ? el('span', '', T.grades[d.grade]) : null)
+  b.onclick = () => go(id)
+  return b
+}
+const skippedTile = (id) => { const n = report.notApplicable.find((x) => x.id === id), b = el('button', 'tile plain', el('b', '', T.dir[id]), el('span', '', n ? T.absent : T.skipped)); if (n) b.title = n.why.replaceAll('`', ''); b.disabled = true; return b }
+const mapPage = page('map', T.mapTitle, '', el('h2', '', T.mapTitle), el('div', 'map', ...['overview', ...Object.keys(groups)].map((g) => el('section', groups[g] ? '' : 'overview', el('h3', '', T.groups[g] || T.overview),
+  ...slides.filter((s) => pageGroup(s.id) === g).map(tile), ...(groups[g] || []).filter((id) => !byId[id]).map(skippedTile)))))
+
+const $ = (id) => document.getElementById(id)
+let at = 0, onMap = false
+// Lines in the list separate the big blocks: the overview and the groups. Risks and outlook form one block.
+const listBlock = (id) => pageGroup(id) === 'prospects' ? 'risks' : pageGroup(id)
+// A custom list instead of <select>: browsers do not let you recolour the lines of the native one.
+const items = slides.map((s, i) => {
+  const b = el('button', '', `${i + 1}. ${s.title}`)
+  b.onclick = () => { menu(false); show(i) }
+  if (i && listBlock(s.id) !== listBlock(slides[i - 1].id)) $('menu').append(el('hr', ''))
+  $('menu').append(b); return b
+})
+function menu(open) {
+  $('menu').hidden = !open; $('pick').ariaExpanded = String(open)
+  if (open) items[at].focus()
+}
+$('menu').ariaLabel = T.section
+$('pick').onclick = () => menu($('menu').hidden)
+$('pick').onkeydown = (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); menu(true) } }
+$('menu').onkeydown = (e) => {
+  e.stopPropagation()
+  if (e.key === 'Tab') return menu(false)
+  if (e.key === 'Escape') { menu(false); return $('pick').focus() }
+  const n = items.indexOf(document.activeElement), to = { ArrowDown: n + 1, ArrowUp: n - 1, Home: 0, End: items.length - 1 }[e.key]
+  if (to !== undefined) { e.preventDefault(); items[Math.max(0, Math.min(items.length - 1, to))].focus() }
+}
+addEventListener('pointerdown', (e) => { if (!$('picker').contains(e.target)) menu(false) })
+$('name').textContent = facts.repo.name; document.title = `${facts.repo.name} – ${T.title}`
+function draw(focus) {
+  const node = onMap ? mapPage : slides[at].node, id = onMap ? 'map' : slides[at].id
+  for (const n of [mapPage, ...slides.map((s) => s.node)]) n.classList.toggle('on', n === node)
+  $('pick').textContent = onMap ? T.mapTitle : `${at + 1}. ${slides[at].title}`; items.forEach((b, i) => { b.ariaCurrent = !onMap && i === at ? 'page' : null }); $('toMap').ariaPressed = String(onMap)
+  $('prev').disabled = onMap || at === 0; $('next').disabled = onMap || at === slides.length - 1
+  $('count').textContent = onMap ? '' : `${at + 1} / ${slides.length}`
+  if (location.hash.slice(1) !== id) history.replaceState(null, '', `#${id}`)
+  if (focus) node.focus({ preventScroll: true })
+}
+const show = (i, focus = true) => { onMap = false; at = Math.max(0, Math.min(slides.length - 1, i)); draw(focus) }
+const toggleMap = () => { onMap = !onMap; draw(true) }
+const turn = (d) => { if (!onMap) show(at + d) }
+const go = (id, key) => {
+  if (key) openers[id](key)
+  show(slides.findIndex((s) => s.id === id))
+  if (!key) return
+  // On a wide screen the details sit beside the list, on a narrow one under their row: scroll to where they start.
+  const row = document.querySelector('.slide.on .row[aria-expanded=true]'), panel = row.nextElementSibling, side = panel.getBoundingClientRect().top <= row.getBoundingClientRect().top || panel.getBoundingClientRect().left > row.getBoundingClientRect().left + 40
+  ;(side ? row.parentElement : row).scrollIntoView({ block: 'start' }); row.scrollIntoView({ block: 'nearest' })
+}
+const fromHash = (focus) => { if (location.hash === '#map') { onMap = true; draw(focus) } else show(slides.findIndex((s) => s.id === location.hash.slice(1)), focus) }
+$('prev').append('←', el('span', 'word', ` ${T.prev}`)); $('next').append(el('span', 'word', `${T.next} `), '→'); $('prev').ariaLabel = T.prev; $('next').ariaLabel = T.next; $('toMap').ariaLabel = $('toMap').title = T.mapTitle
+$('prev').onclick = () => turn(-1); $('next').onclick = () => turn(1); $('toMap').onclick = toggleMap
+const setTheme = (t) => { document.documentElement.dataset.theme = t; $('theme').ariaLabel = $('theme').title = t === 'dark' ? T.toLight : T.toDark }
+setTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+$('theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
+addEventListener('hashchange', () => fromHash(true))
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.key === 'Escape' && onMap) return toggleMap()
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+  if (step) { e.preventDefault(); turn(step) }
+})
+let x = null
+deck.addEventListener('touchstart', (e) => { x = e.target.closest('pre,.versus') ? null : e.touches[0].clientX }, { passive: true })
+deck.addEventListener('touchend', (e) => { if (x === null) return; const d = e.changedTouches[0].clientX - x; if (Math.abs(d) > 70) turn(d < 0 ? 1 : -1) }, { passive: true })
+fromHash(false)
+})()
+</script>
+</body>
+</html>
